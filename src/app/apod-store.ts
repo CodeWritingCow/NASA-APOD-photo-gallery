@@ -2,16 +2,21 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Injectable, computed, effect, signal } from '@angular/core';
 import { isSameLocalDay, parseApodDate, toApodDate } from './apod-date';
 
-/** One APOD entry, as returned by the server's `/api/apod` proxy. */
+/** One APOD entry, as normalized by the server's `/api/apod` proxy. Text fields are plain text. */
 export interface ApodEntry {
   date: string;
   title: string;
   explanation: string;
   media_type: 'image' | 'video' | string;
+  /** The image or video itself. */
   url?: string;
+  /** Full-resolution image, when NASA has a real one. */
   hdurl?: string;
-  thumbnail_url?: string;
-  copyright?: string;
+  credit?: string;
+  /** Description of the image for screen readers. */
+  alt?: string;
+  /** NASA's article page for the entry. */
+  permalink?: string;
 }
 
 export type ApodErrorKind = 'rate_limited' | 'unavailable' | 'network';

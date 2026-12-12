@@ -2,24 +2,15 @@
 
 const path = require('node:path');
 const express = require('express');
+const {
+  NASA_APOD_URL,
+  UpstreamShapeError,
+  buildUpstreamUrl,
+  parseUpstreamEntry,
+} = require('./nasa-apod');
 
-const NASA_APOD_URL = 'https://api.nasa.gov/planetary/apod';
 const FIRST_APOD_DATE = '1995-06-16';
 const DEFAULT_TIMEOUT_MS = 10_000;
-
-// Only these fields of a NASA entry are passed to the browser, so nothing
-// else NASA might include (now or later) can reach the client.
-const ENTRY_FIELDS = [
-  'date',
-  'title',
-  'explanation',
-  'media_type',
-  'url',
-  'hdurl',
-  'thumbnail_url',
-  'copyright',
-  'service_version',
-];
 
 /** True for a real calendar date in YYYY-MM-DD form on or after the first APOD. */
 function isValidApodDate(value) {
@@ -36,13 +27,6 @@ function sendError(res, status, code, message) {
   res.status(status).json({ error: { code, message } });
 }
 
-function pickEntryFields(entry) {
-  const out = {};
-  for (const field of ENTRY_FIELDS) {
-    if (entry != null && entry[field] !== undefined) out[field] = entry[field];
-  }
-  return out;
-}
 
 /** Map an unsuccessful NASA status to the status and error sent to the client. */
 function mapUpstreamError(status) {
@@ -82,9 +66,7 @@ function createApp({
       );
     }
 
-    const url = new URL(nasaUrl);
-    url.searchParams.set('api_key', apiKey);
-    if (date !== undefined) url.searchParams.set('date', date);
+    const url = buildUpstreamUrl(nasaUrl, apiKey, date);
 
     try {
       const upstream = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -92,10 +74,14 @@ function createApp({
         const [status, code, message] = mapUpstreamError(upstream.status);
         return sendError(res, status, code, message);
       }
-      const entry = await upstream.json();
-      return res.json(pickEntryFields(entry));
+      // Only the normalized fields reach the client (see nasa-apod.js).
+      return res.json(parseUpstreamEntry(await upstream.json(), date));
     } catch (err) {
       // Never log or echo the request URL: it contains the API key.
+      if (err instanceof UpstreamShapeError) {
+        console.error(`Unexpected NASA response: ${err.message}`);
+        return sendError(res, 502, 'upstream_error', 'NASA returned an unexpected response. Please try again later.');
+      }
       if (err?.name === 'TimeoutError') {
         return sendError(res, 504, 'upstream_timeout', 'NASA took too long to respond. Please try again.');
       }

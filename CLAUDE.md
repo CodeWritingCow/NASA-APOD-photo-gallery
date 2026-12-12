@@ -11,7 +11,7 @@ Angular 22 + Angular Material single-page app that shows NASA's Astronomy Pictur
 - Requires Node `>=24.15` (Angular 22's minimum on the Node 24 line).
 - Install: `npm install`
 - Build the client: `npm run build` (output: `dist/nasa-apod/browser/`, which the server serves).
-- Run (production-style): `npm start` → `node server.js` on `PORT` (default `8080`). Set `TOKEN` to a NASA API key (https://api.nasa.gov); it falls back to the rate-limited `DEMO_KEY`.
+- Run (production-style): `npm start` → `node server.js` on `PORT` (default `8080`). Set `TOKEN` to a NASA API key (https://api.nasa.gov); it falls back to `DEMO_KEY`. The new APOD endpoint accepts but does not currently require a key.
 - Develop: `npm run dev:server` (Express with `node --watch`) and `npm run dev` (`ng serve` on :4200, proxying `/api` to :8080 via `proxy.conf.json`), in two terminals.
 - Test: `npm test` runs all three suites:
   - `npm run test:server`: `node:test` suites in `server/*.test.js` (fake `fetch`, no network).
@@ -22,7 +22,14 @@ Angular 22 + Angular Material single-page app that shows NASA's Astronomy Pictur
 ## Architecture
 
 - **`server.js`** reads config (`server/config.js`) and starts the app from **`server/app.js`** (`createApp({ apiKey, nasaUrl, fetchImpl, staticDir, timeoutMs })`):
-  - `GET /api/apod?date=YYYY-MM-DD` (date optional, which means NASA's latest entry) validates the date (a real date, on or after 1995-06-16) before calling NASA, attaches the key server-side, and returns only whitelisted entry fields.
+  - `GET /api/apod?date=YYYY-MM-DD` (date optional, which means NASA's latest entry) validates the date (a real date, on or after 1995-06-16) before calling NASA, attaches the key server-side, and returns a normalized entry.
+  - **Upstream** is `https://science.nasa.gov/wp-json/wp/v2/apod-basic`; the old `api.nasa.gov/planetary/apod` no longer works. `server/nasa-apod.js` adapts it:
+    - Its documented `date` parameter is ignored, so one date is fetched as `/apod-basic/YYMMDD` and the latest as `/?per_page=1`. A returned entry with the wrong date becomes a 502.
+    - `url` there is the article page, so the media URL is scraped from `basic_html` (the first `<img>`/`<iframe>`, with `//` given `https:`).
+    - Placeholder `hdurl` values (`news-thumbnail.png`) are dropped.
+    - `explanation`, `credit`, `alt` and `title` are converted from HTML to plain text.
+    - The client gets `date`, `title`, `explanation`, `media_type` and optionally `url`, `hdurl`, `credit`, `alt` and `permalink`.
+  - Test fixtures in `server/fixtures/` are real NASA responses; refresh them with `node scripts/fetch-apod-fixtures.mjs`.
   - NASA failures map to server-written `{ error: { code, message } }`: 429 → 429, 400/404 passed through, 5xx/network → 502, timeout (10 s) → 504. Never echo NASA's text or the request URL, because both can contain the key.
   - Static files come only from the build output; other `/api/*` paths → 404 JSON; any other GET → `index.html`.
 - **Client (`src/app/`)**: standalone, zoneless components with signals.

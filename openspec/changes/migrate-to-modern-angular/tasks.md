@@ -56,19 +56,37 @@
 - [x] 5.1 Delete the root `index.html` (AngularJS), `app.js`, `navMenu.htm`, `footer.htm` and `gulpfile.js`, along with the Universal Analytics snippet and the AngularJS CDN tags. Verify that `git grep -n "angular.module\|ng-app\|google-analytics\|x-custom-header-name"` returns nothing, and that `npm run build` and `npm test` pass.
 - [x] 5.2 Update `CLAUDE.md` and `readme.MD` with the new commands (`npm run dev`, `npm run build`, `npm start`, `npm test`), the proxy architecture, the `TOKEN` and `PORT` variables, and the Node version. Verify that each documented command runs as written from a clean clone.
 
-## 6. Integration check
+## 6. Adapt to NASA's new APOD endpoint (`apod-proxy`, `apod-viewer`)
 
-- [ ] 6.1 Run `npm ci && npm run build && npm start` with `TOKEN` set and smoke-test in a browser:
+- [x] 6.1 Add `server/nasa-apod.js`, which builds the upstream URL (`{nasaUrl}/YYMMDD` or `{nasaUrl}/?per_page=1`, with `api_key`) and normalizes an entry:
+  - media URL from `basic_html`, with `//` URLs given `https:`;
+  - placeholder `hdurl` dropped, and `hdurl` kept for images only;
+  - plain-text `explanation`, `credit`, `alt` and `title`, with their labels removed;
+  - `date`, `media_type` and `permalink` passed through.
+
+  Verify with `node:test` fixtures copied from real responses (today's image, the 2017-02-01 video, the 1995-06-16 image with a placeholder `hdurl`) and with HTML-entity and credit-label cases.
+- [x] 6.2 Point `createApp` at the new endpoint by default. Use the adapter for the latest entry and for a dated entry, return 502 when the returned date doesn't match the requested one, and map NASA's 404 (`apod_basic_not_found`) to `entry_unavailable`. Verify that the updated `node:test` suites cover every `apod-proxy` scenario, including the date mismatch and that the key is never echoed.
+- [x] 6.3 Update the client for the new fields:
+  - `ApodEntry` gets `credit`, `alt` and `permalink` in place of `copyright`;
+  - `ApodDetails` shows "Credit: …" only when there is one;
+  - `ApodMedia` uses `alt` (falling back to the title) and links to `permalink` when there is no media URL.
+
+  Verify with updated component tests, and check that `npm test` passes.
+- [x] 6.4 Update `CLAUDE.md` and `readme.MD` for the new upstream endpoint and the adapter. Note that `TOKEN` is recommended but not currently required. Verify that the docs name the new endpoint and no longer link to the old one as the data source.
+
+## 7. Integration check
+
+- [x] 7.1 Run `npm ci && npm run build && npm start` and smoke-test in a browser against the live NASA endpoint:
   - the latest entry loads;
   - 2017-02-01 shows an embedded video;
   - an image date shows working download and HD links on desktop and at phone width;
   - rapid date changes show the last pick;
   - return-to-latest works;
-  - DevTools shows no request to `api.nasa.gov` and no API key in any response;
+  - DevTools shows no request to `api.nasa.gov` or `science.nasa.gov` from the browser, and no API key in any response;
   - `curl localhost:8080/server.js` returns the entry page, not source code.
-- [x] 6.2 Run `openspec validate migrate-to-modern-angular --strict`. Verify that it passes.
+- [x] 7.2 Run `openspec validate migrate-to-modern-angular --strict`. Verify that it passes.
 
 ## Workflow follow-up
 
-- Deploy to Heroku after review, confirm `TOKEN` is set, and repeat the 6.1 smoke test against the deployed URL. Rollback is `heroku rollback`.
+- Deploy to Heroku after review, confirm `TOKEN` is set, and repeat the 7.1 smoke test against the deployed URL. Rollback is `heroku rollback`.
 - Archive the change once it's deployed and verified.

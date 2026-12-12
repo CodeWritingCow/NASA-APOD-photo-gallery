@@ -11,8 +11,8 @@ This repository contains the source for an [Angular application](https://nasa-sp
 
 #### External API Key
 
-- This project makes use of NASA's APOD API to access images and videos. To get an API key, visit: https://api.nasa.gov/index.html#apply-for-an-api-key
-- Set it in the `TOKEN` environment variable. Without it the server falls back to NASA's shared, heavily rate-limited `DEMO_KEY`.
+- This project reads NASA's APOD service at https://science.nasa.gov/wp-json/wp/v2/apod-basic for images and videos. It replaced the old `api.nasa.gov/planetary/apod` endpoint. To get an API key, visit: https://api.nasa.gov
+- Set it in the `TOKEN` environment variable. Without it the server falls back to NASA's shared `DEMO_KEY`. The new endpoint accepts a key "for expanded usage" but does not currently require one.
 
 #### Key Dependencies
 
@@ -57,4 +57,4 @@ npm test             # server tests, client tests, and date tests in several tim
 **Gary Pang** - [garypang.dev](https://garypang.dev)
 
 ## References
-- [NASA APOD API documentation](https://api.nasa.gov/api.html#apod)
+- [NASA Open APIs](https://api.nasa.gov) (APOD: `https://science.nasa.gov/wp-json/wp/v2/apod-basic`)

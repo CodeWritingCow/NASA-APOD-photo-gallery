@@ -34,6 +34,22 @@ describe('ApodMedia', () => {
     expect(el.querySelector('iframe')).toBeNull();
   });
 
+  it("uses NASA's alt text, falling back to the title", async () => {
+    let el = await render({ ...image, alt: 'Two galaxies merging' });
+    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Two galaxies merging');
+    el = await render({ ...image, alt: undefined });
+    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Galaxy');
+  });
+
+  it("links to NASA's article page when there is no media URL", async () => {
+    const permalink = 'https://science.nasa.gov/image-article/apod-2017-february-1-x/';
+    const el = await render({ ...image, media_type: 'video', url: undefined, hdurl: undefined, permalink });
+    expect(el.querySelector('iframe')).toBeNull();
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector<HTMLAnchorElement>('a.permalink')?.getAttribute('href')).toBe(permalink);
+    expect(el.querySelector('a.download')).toBeNull();
+  });
+
   it('omits the HD link when the entry has no HD URL', async () => {
     const el = await render({ ...image, hdurl: undefined });
     expect(el.querySelector('a.download')).not.toBeNull();

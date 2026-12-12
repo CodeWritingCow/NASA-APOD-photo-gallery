@@ -9,14 +9,9 @@ const { createApp, isValidApodDate } = require('./app');
 
 const API_KEY = 'secret-test-key-123';
 
-const ENTRY = {
-  date: '2017-02-01',
-  title: 'A video entry',
-  explanation: 'Explanation text.',
-  media_type: 'video',
-  url: 'https://www.youtube.com/embed/example',
-  service_version: 'v1',
-};
+// A real NASA response (science.nasa.gov apod-basic) for a video entry.
+const ENTRY = require('./fixtures/video-170201.json');
+const LATEST = require('./fixtures/image-261211.json');
 
 /** A fake fetch that records calls and answers with the given handler. */
 function fakeFetch(handler) {
@@ -65,7 +60,17 @@ test('isValidApodDate', () => {
   assert.equal(isValidApodDate(['2017-02-01']), false);
 });
 
-test('GET /api/apod?date= returns the entry for that date', async (t) => {
+test('defaults to NASA\'s science.nasa.gov APOD endpoint', async (t) => {
+  const fetchImpl = fakeFetch(() => json([LATEST]));
+  const app = await start({ fetchImpl });
+  t.after(app.close);
+
+  await (await app.get('/api/apod')).text();
+  const { url } = fetchImpl.calls[0];
+  assert.equal(url.origin + url.pathname, 'https://science.nasa.gov/wp-json/wp/v2/apod-basic/');
+});
+
+test('GET /api/apod?date= returns the normalized entry for that date', async (t) => {
   const fetchImpl = fakeFetch(() => json({ ...ENTRY, api_key_echo: API_KEY }));
   const app = await start({ fetchImpl, nasaUrl: 'https://nasa.test/apod' });
   t.after(app.close);
@@ -73,25 +78,74 @@ test('GET /api/apod?date= returns the entry for that date', async (t) => {
   const res = await app.get('/api/apod?date=2017-02-01');
   assert.equal(res.status, 200);
   const body = JSON.parse(await readWithoutKey(res));
-  assert.deepEqual(body, ENTRY);
+  assert.equal(body.date, '2017-02-01');
+  assert.equal(body.media_type, 'video');
+  assert.equal(body.title, 'Four Planets Orbiting Star HR 8799');
+  assert.equal(body.url, 'https://www.youtube.com/embed/Zg9Y4g4e1mU?rel=0');
+  assert.match(body.explanation, /^Does life exist/);
+  assert.deepEqual(
+    Object.keys(body).sort(),
+    ['credit', 'date', 'explanation', 'media_type', 'permalink', 'title', 'url'],
+    'only normalized fields reach the client',
+  );
 
   assert.equal(fetchImpl.calls.length, 1);
   const { url } = fetchImpl.calls[0];
-  assert.equal(url.origin + url.pathname, 'https://nasa.test/apod');
-  assert.equal(url.searchParams.get('date'), '2017-02-01');
+  assert.equal(url.origin + url.pathname, 'https://nasa.test/apod/170201');
   assert.equal(url.searchParams.get('api_key'), API_KEY);
   assert.ok(fetchImpl.calls[0].init.signal instanceof AbortSignal);
 });
 
-test('GET /api/apod without a date requests the current entry', async (t) => {
-  const fetchImpl = fakeFetch(() => json(ENTRY));
-  const app = await start({ fetchImpl });
+test('GET /api/apod without a date requests the latest entry', async (t) => {
+  const fetchImpl = fakeFetch(() => json([LATEST]));
+  const app = await start({ fetchImpl, nasaUrl: 'https://nasa.test/apod' });
   t.after(app.close);
 
   const res = await app.get('/api/apod');
   assert.equal(res.status, 200);
+  const body = JSON.parse(await readWithoutKey(res));
+  assert.equal(body.date, '2026-12-11');
+  assert.match(body.url, /2000x1321NGRST_Fornax\.jpg$/);
+  assert.equal(body.hdurl, LATEST.hdurl);
+
+  const { url } = fetchImpl.calls[0];
+  assert.equal(url.origin + url.pathname, 'https://nasa.test/apod/');
+  assert.equal(url.searchParams.get('per_page'), '1');
+  assert.equal(url.searchParams.get('api_key'), API_KEY);
+});
+
+test('returns 502 instead of an entry for a different date', async (t) => {
+  const fetchImpl = fakeFetch(() => json(LATEST));
+  const app = await start({ fetchImpl });
+  t.after(app.close);
+  t.mock.method(console, 'error', () => {});
+
+  const res = await app.get('/api/apod?date=2017-02-01');
+  assert.equal(res.status, 502);
+  assert.equal(JSON.parse(await readWithoutKey(res)).error.code, 'upstream_error');
+});
+
+test('returns 502 when NASA answers without an entry', async (t) => {
+  const fetchImpl = fakeFetch(() => json([]));
+  const app = await start({ fetchImpl });
+  t.after(app.close);
+  t.mock.method(console, 'error', () => {});
+
+  const res = await app.get('/api/apod');
+  assert.equal(res.status, 502);
   await readWithoutKey(res);
-  assert.equal(fetchImpl.calls[0].url.searchParams.has('date'), false);
+});
+
+test('maps NASA\'s apod_basic_not_found 404 to entry_unavailable', async (t) => {
+  const fetchImpl = fakeFetch(() =>
+    json({ code: 'apod_basic_not_found', message: 'APOD not found.', data: { status: 404 } }, 404),
+  );
+  const app = await start({ fetchImpl });
+  t.after(app.close);
+
+  const res = await app.get('/api/apod?date=2030-01-01');
+  assert.equal(res.status, 404);
+  assert.equal(JSON.parse(await readWithoutKey(res)).error.code, 'entry_unavailable');
 });
 
 for (const bad of ['2017-2-1', 'yesterday', '1995-06-15', '2023-02-30']) {
