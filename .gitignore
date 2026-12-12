@@ -17,9 +17,9 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
-# API token
-config.js
-config.json
+# API token (legacy gulp config, repo root only)
+/config.js
+/config.json
 
 # Dependency directories
 node_modules
@@ -52,3 +52,9 @@ node_modules
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Angular
+/dist
+/out-tsc
+/.angular/cache
+/coverage

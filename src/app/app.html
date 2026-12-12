@@ -1,0 +1,46 @@
+<mat-toolbar class="toolbar">
+  <h1 class="site-name">NASA Space Photos</h1>
+  <span class="spacer"></span>
+  <nav class="links">
+    <a matButton href="https://github.com/CodeWritingCow/NASA-APOD-photo-gallery">GitHub</a>
+    <a matButton href="http://www.codewritingcow.com/projects/">Portfolio</a>
+  </nav>
+</mat-toolbar>
+
+<main class="grid">
+  <mat-card class="card media-card" appearance="outlined">
+    @if (store.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading picture" />
+      <p class="status" role="status">Loading…</p>
+    } @else if (store.error(); as err) {
+      <div class="status error" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ err.message }}</p>
+      </div>
+    } @else if (store.value(); as entry) {
+      <app-apod-media [entry]="entry">
+        <app-date-panel class="media-date" mode="field" />
+      </app-apod-media>
+    }
+    @if (store.isLoading() || store.error()) {
+      <!-- Keep date selection available while loading or after an error. -->
+      <div class="status-actions">
+        <app-date-panel class="media-date" mode="field" />
+      </div>
+    }
+  </mat-card>
+
+  <mat-card class="card details-card" appearance="outlined">
+    @if (store.value(); as entry) {
+      <app-apod-details [entry]="entry" [date]="store.displayedDate()" />
+    }
+  </mat-card>
+
+  <mat-card class="card date-card" appearance="outlined">
+    <app-date-panel mode="calendar" />
+  </mat-card>
+</main>
+
+<footer class="footer">
+  Made by <a href="http://www.codewritingcow.com">Gary Pang</a>. Website powered by NASA's API.
+</footer>

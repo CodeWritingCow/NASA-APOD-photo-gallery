@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.media {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+}
+
+.fallback {
+  padding: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.actions a mat-icon {
+  margin-inline-end: 4px;
+}
+
+// Phones: same actions and targets, shown as icon buttons.
+@media (max-width: 599.98px) {
+  .actions .label {
+    display: none;
+  }
+
+  .actions a mat-icon {
+    margin-inline-end: 0;
+  }
+}

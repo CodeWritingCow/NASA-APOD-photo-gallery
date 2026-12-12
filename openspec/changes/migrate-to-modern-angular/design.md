@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md (Why) for the motivation, and `specs/apod-viewer` and `specs/apod-proxy` for the required behavior. The current app is about 175 lines across `index.html`, `app.js`, `server.js` and two `ng-include` partials. It has no build step and no tests. It deploys to Heroku with `web: node server.js`. The local Node version is 22.12.
+See proposal.md (Why) for the motivation, and `specs/apod-viewer` and `specs/apod-proxy` for the required behavior. The current app is about 175 lines across `index.html`, `app.js`, `server.js` and two `ng-include` partials. It has no build step and no tests. It deploys to Heroku with `web: node server.js`. Angular 22 requires Node `^22.22.3 || >=24.15`, so development and deployment use Node 24 LTS (the local Node was upgraded from 22.12 to 24.24).
 
 Because the app is this small, a hybrid AngularJS/Angular migration (ngUpgrade) would cost more than it saves. This is a rewrite done in one pass.
 
@@ -65,7 +65,7 @@ Split the server into two files:
 3. Map the result: 429 stays 429, 400 and 404 pass through, 5xx or a network error becomes 502, and a timeout becomes 504. Errors are returned as `{ error: { code, message } }`.
 
 Error messages are written by the server, never copied from NASA's text, so the key can't leak through an echoed URL. The server applies no upper date limit, because NASA's "today" (US Eastern) differs from the server's (UTC). Any date NASA doesn't have yet comes back from NASA as 400, and that 400 is passed through.
-- *Alternatives:* `axios` or `node-fetch`. Rejected because Node 22 has `fetch` built in.
+- *Alternatives:* `axios` or `node-fetch`. Rejected because Node 24 has `fetch` built in.
 - *Body parsing:* not needed, so `body-parser` is dropped.
 
 ### 6. Static serving limited to the build output
@@ -88,7 +88,7 @@ Nothing else in the repository can be reached over HTTP.
   - `build` runs `ng build`;
   - `start` runs `node server.js`, which is what Heroku and production use;
   - `dev` runs `ng serve` with `proxy.conf.json` forwarding `/api` to `localhost:8080`, while `node --watch server.js` runs in a second terminal. `node --watch` replaces nodemon, which was never declared as a dependency.
-- Set `engines.node` to `>=22.12`.
+- Set `engines.node` to `>=24.15`, which is Angular 22's minimum on the Node 24 line. Heroku reads it to pick the runtime.
 - Remove `gulp`, `gulp-ng-config`, `gulpfile.js` and the Universal Analytics snippet.
 
 ### 9. Testing

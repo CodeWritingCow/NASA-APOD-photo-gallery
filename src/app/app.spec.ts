@@ -1,0 +1,107 @@
+import { manualChangeDetection } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatCalendarHarness } from '@angular/material/datepicker/testing';
+import { App } from './app';
+
+const entry = (date: string) => ({
+  date,
+  title: `Entry ${date}`,
+  explanation: 'Explanation',
+  media_type: 'image',
+  url: `https://apod.test/${date}.jpg`,
+});
+
+describe('App', () => {
+  let fixture: ComponentFixture<App>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(App);
+    el = fixture.nativeElement;
+  });
+
+  afterEach(() => http.verify());
+
+  /** Let the store send its request, then return it. */
+  async function pending() {
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    return http.expectOne((r) => r.url === '/api/apod');
+  }
+
+  async function render() {
+    TestBed.tick();
+    await fixture.whenStable();
+  }
+
+  it('renders the header links and footer attribution', async () => {
+    (await pending()).flush(entry('2026-12-11'));
+    await render();
+
+    expect(el.querySelector('mat-toolbar h1')?.textContent).toBe('NASA Space Photos');
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('mat-toolbar a'));
+    expect(links.map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['GitHub', 'https://github.com/CodeWritingCow/NASA-APOD-photo-gallery'],
+      ['Portfolio', 'http://www.codewritingcow.com/projects/'],
+    ]);
+    const footer = el.querySelector('footer')?.textContent ?? '';
+    expect(footer).toContain('Made by Gary Pang');
+    expect(footer).toContain("powered by NASA's API");
+  });
+
+  it('lays out the media, details and date cards', async () => {
+    (await pending()).flush(entry('2026-12-11'));
+    await render();
+    expect(el.querySelector('main.grid .media-card app-apod-media')).not.toBeNull();
+    expect(el.querySelector('main.grid .details-card app-apod-details')).not.toBeNull();
+    expect(el.querySelector('main.grid .date-card app-date-panel')).not.toBeNull();
+  });
+
+  it('shows a loading indicator until the entry arrives', async () => {
+    const req = await pending();
+    fixture.detectChanges();
+    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Loading');
+
+    req.flush(entry('2026-12-11'));
+    await render();
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
+    expect(el.querySelector('app-apod-details .title')?.textContent).toBe('Entry 2026-12-11');
+  });
+
+  it('explains a rate limit', async () => {
+    (await pending()).flush({ error: { code: 'rate_limited' } }, { status: 429, statusText: 'Too Many' });
+    await render();
+    const alert = el.querySelector('[role="alert"]');
+    expect(alert?.textContent).toMatch(/too many requests/i);
+    expect(alert?.textContent).toMatch(/try again later/i);
+  });
+
+  it('shows a general error and keeps the date controls usable', async () => {
+    (await pending()).flush({ error: { code: 'upstream_error' } }, { status: 502, statusText: 'Bad Gateway' });
+    await render();
+    expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/could not be reached/i);
+    expect(el.querySelector('.media-card app-date-panel input')).not.toBeNull();
+
+    // Pick another date from the calendar after the error.
+    const calendar = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatCalendarHarness);
+    await manualChangeDetection(() => calendar.selectCell({ text: '1' }));
+    const req = await pending();
+    expect(req.request.params.has('date')).toBe(true);
+    req.flush(entry(req.request.params.get('date')!));
+    await render();
+
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.querySelector('app-apod-details .title')?.textContent).toContain('Entry ');
+  });
+});

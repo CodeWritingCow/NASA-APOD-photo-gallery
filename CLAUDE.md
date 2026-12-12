@@ -4,19 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-AngularJS 1.5 + Angular Material 1.1 single-page app that shows NASA's Astronomy Picture of the Day (APOD) for a user-selected date, served by a small Express server. Deployed to Heroku (`Procfile`: `web: node server.js`).
+Angular 22 + Angular Material single-page app that shows NASA's Astronomy Picture of the Day (APOD) for a user-selected date. An Express 5 server serves the built client and proxies NASA's API so the API key stays on the server. Deployed to Heroku (`Procfile`: `web: node server.js`; the Node buildpack runs `npm run build` automatically).
 
 ## Commands
 
+- Requires Node `>=24.15` (Angular 22's minimum on the Node 24 line).
 - Install: `npm install`
-- Run (dev, auto-reload): `npm start` — runs `nodemon server.js`, but `nodemon` is not in `package.json`; install it globally (`npm i -g nodemon`) or run `node server.js` directly.
-- Server listens on `PORT` (default `8080`). Set `TOKEN` to a NASA API key (https://api.nasa.gov); it falls back to NASA's rate-limited `DEMO_KEY`.
-- There is no build step, linter, or test suite (`npm test` is a placeholder that exits with an error).
+- Build the client: `npm run build` (output: `dist/nasa-apod/browser/`, which the server serves).
+- Run (production-style): `npm start` → `node server.js` on `PORT` (default `8080`). Set `TOKEN` to a NASA API key (https://api.nasa.gov); it falls back to the rate-limited `DEMO_KEY`.
+- Develop: `npm run dev:server` (Express with `node --watch`) and `npm run dev` (`ng serve` on :4200, proxying `/api` to :8080 via `proxy.conf.json`), in two terminals.
+- Test: `npm test` runs all three suites:
+  - `npm run test:server`: `node:test` suites in `server/*.test.js` (fake `fetch`, no network).
+  - `npm run test:client`: Angular unit tests (Vitest via `ng test`).
+  - `npm run test:timezones`: `src/app/apod-date.spec.ts` under several `TZ` values (`scripts/test-timezones.mjs`).
+- Run one client spec: `npx ng test --watch=false --include=src/app/<file>.spec.ts`.
 
 ## Architecture
 
-- **`server.js`** serves the repo root as static files (`express.static(__dirname)`), so every file in the root — including `server.js` itself — is publicly reachable. Unknown routes redirect to `/`.
-- **API key delivery:** the NASA key never lives in client code. The browser fetches it from `GET /token`, which returns `{token}`. Middleware on `/token` redirects to `/` unless the request carries the `x-custom-header-name` header; `app.js` adds that header to every `$http` request via the `httpRequestInterceptor` factory. This is obscurity, not real protection — the key is still visible in the browser's requests to NASA.
-- **`app.js`** defines the `photoApp` module with one controller, `photoCtrl`. On load it gets the token, then calls `loadPhoto` against `https://api.nasa.gov/planetary/apod` with `api_key`. Date changes from the calendar/datepicker in `index.html` call `loadPhoto(customUrl + convertDate(date), token)`. Videos (`media_type === 'video'`) must be passed through `$sce.trustAsResourceUrl` to render in the iframe. Valid date range is 1995-06-16 to today.
-- **`index.html`** holds the whole UI; Angular/Angular Material are loaded from Google's CDN. `navMenu.htm` and `footer.htm` are pulled in with `ng-include`, so they only load when served over HTTP (not from `file://`).
-- **`gulpfile.js`** (`gulp config`) generates Angular constants from a gitignored `config.json` using `gulp-ng-config`. It is a leftover from an earlier way of injecting the token; the running app does not use its output.
+- **`server.js`** reads config (`server/config.js`) and starts the app from **`server/app.js`** (`createApp({ apiKey, nasaUrl, fetchImpl, staticDir, timeoutMs })`):
+  - `GET /api/apod?date=YYYY-MM-DD` (date optional, which means NASA's latest entry) validates the date (a real date, on or after 1995-06-16) before calling NASA, attaches the key server-side, and returns only whitelisted entry fields.
+  - NASA failures map to server-written `{ error: { code, message } }`: 429 → 429, 400/404 passed through, 5xx/network → 502, timeout (10 s) → 504. Never echo NASA's text or the request URL, because both can contain the key.
+  - Static files come only from the build output; other `/api/*` paths → 404 JSON; any other GET → `index.html`.
+- **Client (`src/app/`)**: standalone, zoneless components with signals.
+  - `ApodStore` (`apod-store.ts`) holds `selectedDate` (`null` = latest entry, requested without a date) and an `httpResource` for `/api/apod`, which cancels superseded requests. It derives `latestDate`, `displayedDate`, `isLatest`, `isLoading`, `error` and `value`.
+  - `apod-date.ts` formats and parses `YYYY-MM-DD` with local-date getters. Never use `toISOString()` for request dates; it shifts the day in many time zones.
+  - Components: `App` (toolbar, responsive 1/2/3-column grid, footer, loading/error states), `ApodMedia` (image or https-only sanitized video iframe, download and HD links), `ApodDetails`, `DatePanel` (`mode="field"` date picker or `mode="calendar"` inline calendar with return-to-latest; every instance is bound to the store).
+- NASA publishes on US Eastern time, so the visitor's "today" may not exist yet. That's why the initial load and return-to-latest omit the date.
+- Planned changes live in `openspec/` (OpenSpec, spec-driven schema).

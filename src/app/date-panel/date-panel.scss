@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+:host:has(.heading) {
+  padding: 16px;
+  text-align: center;
+}
+
+.heading {
+  margin: 0 0 4px;
+  font: var(--mat-sys-title-medium);
+}
+
+.current {
+  margin: 0;
+}
+
+.return {
+  margin-top: 8px;
+}
+
+.field {
+  width: 13rem;
+}

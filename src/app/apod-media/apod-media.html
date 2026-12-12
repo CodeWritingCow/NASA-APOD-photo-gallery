@@ -1,0 +1,51 @@
+@if (isImage()) {
+  <img class="media" [src]="entry().url" [alt]="entry().title" />
+} @else if (isVideo()) {
+  @if (videoUrl(); as src) {
+    <iframe
+      class="media video"
+      [src]="src"
+      [title]="entry().title"
+      allow="fullscreen; picture-in-picture"
+      allowfullscreen
+    ></iframe>
+  } @else if (entry().url) {
+    <p class="fallback">
+      <a [href]="entry().url" target="_blank" rel="noopener">Watch this video</a>
+    </p>
+  }
+} @else if (entry().url) {
+  <p class="fallback">
+    <a [href]="entry().url" target="_blank" rel="noopener">Open this entry's media</a>
+  </p>
+}
+
+<div class="actions">
+  @if (isImage() && entry().url) {
+    <a
+      matButton="filled"
+      class="download"
+      [href]="entry().url"
+      download
+      target="_blank"
+      rel="noopener"
+      aria-label="Download image"
+    >
+      <mat-icon>file_download</mat-icon><span class="label">Download</span>
+    </a>
+    @if (entry().hdurl) {
+      <a
+        matButton="filled"
+        class="hd"
+        [href]="entry().hdurl"
+        download
+        target="_blank"
+        rel="noopener"
+        aria-label="Download HD version"
+      >
+        <mat-icon>high_quality</mat-icon><span class="label">HD version</span>
+      </a>
+    }
+  }
+  <ng-content />
+</div>
