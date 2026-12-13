@@ -12,6 +12,10 @@ export interface ApodEntry {
   url?: string;
   /** Full-resolution image, when NASA has a real one. */
   hdurl?: string;
+  /** How a video URL plays: `embed` (a player page, framed) or `file` (a video file). */
+  video_kind?: 'embed' | 'file' | string;
+  /** Still image shown before a `file` video plays. */
+  poster?: string;
   credit?: string;
   /** Description of the image for screen readers. */
   alt?: string;

@@ -12,6 +12,7 @@ const API_KEY = 'secret-test-key-123';
 // A real NASA response (science.nasa.gov apod-basic) for a video entry.
 const ENTRY = require('./fixtures/video-170201.json');
 const LATEST = require('./fixtures/image-261211.json');
+const VIDEO_FILE = require('./fixtures/video-261016.json');
 
 /** A fake fetch that records calls and answers with the given handler. */
 function fakeFetch(handler) {
@@ -85,7 +86,7 @@ test('GET /api/apod?date= returns the normalized entry for that date', async (t)
   assert.match(body.explanation, /^Does life exist/);
   assert.deepEqual(
     Object.keys(body).sort(),
-    ['credit', 'date', 'explanation', 'media_type', 'permalink', 'title', 'url'],
+    ['credit', 'date', 'explanation', 'media_type', 'permalink', 'title', 'url', 'video_kind'],
     'only normalized fields reach the client',
   );
 
@@ -94,6 +95,21 @@ test('GET /api/apod?date= returns the normalized entry for that date', async (t)
   assert.equal(url.origin + url.pathname, 'https://nasa.test/apod/170201');
   assert.equal(url.searchParams.get('api_key'), API_KEY);
   assert.ok(fetchImpl.calls[0].init.signal instanceof AbortSignal);
+});
+
+test('GET /api/apod returns a direct video file with its kind and poster', async (t) => {
+  const fetchImpl = fakeFetch(() => json(VIDEO_FILE));
+  const app = await start({ fetchImpl });
+  t.after(app.close);
+
+  const res = await app.get('/api/apod?date=2026-10-16');
+  assert.equal(res.status, 200);
+  const body = JSON.parse(await readWithoutKey(res));
+  assert.equal(body.media_type, 'video');
+  assert.equal(body.video_kind, 'file');
+  assert.match(body.url, /^https:\/\/assets\.science\.nasa\.gov\/.+\.mp4$/);
+  assert.match(body.poster, /^https:\/\/assets\.science\.nasa\.gov\/.+\.jpg$/);
+  assert.equal('hdurl' in body, false);
 });
 
 test('GET /api/apod without a date requests the latest entry', async (t) => {

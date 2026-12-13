@@ -1,6 +1,6 @@
 @if (isImage() && entry().url) {
   <img class="media" [src]="entry().url" [alt]="entry().alt || entry().title" />
-} @else if (isVideo() && videoUrl(); as src) {
+} @else if (embedUrl(); as src) {
   <iframe
     class="media video"
     [src]="src"
@@ -8,6 +8,16 @@
     allow="fullscreen; picture-in-picture"
     allowfullscreen
   ></iframe>
+} @else if (videoFile(); as file) {
+  <video
+    class="media video-file"
+    controls
+    playsinline
+    preload="metadata"
+    [src]="file.src"
+    [attr.poster]="file.poster"
+    [attr.aria-label]="entry().title"
+  ></video>
 } @else if (entry().url) {
   <p class="fallback">
     <a [href]="entry().url" target="_blank" rel="noopener">

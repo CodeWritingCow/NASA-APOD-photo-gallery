@@ -98,13 +98,20 @@ function toAbsoluteUrl(value) {
   }
 }
 
-/** The `src` of the first of the given tags in an HTML snapshot. */
+/**
+ * The `src` of the first of the given tags in an HTML snapshot, with the
+ * lower-cased name of the tag it came from: `{ url, tag }`, or null.
+ */
 function firstSrc(html, tags) {
   if (typeof html !== 'string') return null;
-  const pattern = new RegExp(`<(?:${tags.join('|')})\\b[^>]*?\\bsrc\\s*=\\s*["']([^"']+)["']`, 'i');
+  const pattern = new RegExp(`<(${tags.join('|')})\\b[^>]*?\\bsrc\\s*=\\s*["']([^"']+)["']`, 'i');
   const match = pattern.exec(html);
-  return match ? toAbsoluteUrl(match[1]) : null;
+  const url = match ? toAbsoluteUrl(match[2]) : null;
+  return url ? { url, tag: match[1].toLowerCase() } : null;
 }
+
+/** How a video URL plays: `embed` (a player page for a frame) or `file`. */
+const VIDEO_KIND_BY_TAG = { iframe: 'embed', video: 'file', source: 'file' };
 
 /** NASA's full-resolution image URL, unless it is missing or a placeholder. */
 function realHdUrl(hdurl) {
@@ -116,12 +123,12 @@ function realHdUrl(hdurl) {
 function normalizeEntry(raw) {
   const mediaType = typeof raw.media_type === 'string' ? raw.media_type : 'other';
   const hdurl = mediaType === 'image' ? realHdUrl(raw.hdurl) : null;
+  const video = mediaType === 'video' ? firstSrc(raw.basic_html, ['iframe', 'video', 'source']) : null;
+  const videoKind = video ? VIDEO_KIND_BY_TAG[video.tag] : null;
   const url =
     mediaType === 'image'
-      ? (firstSrc(raw.basic_html, ['img']) ?? hdurl)
-      : mediaType === 'video'
-        ? firstSrc(raw.basic_html, ['iframe', 'video', 'source'])
-        : null;
+      ? (firstSrc(raw.basic_html, ['img'])?.url ?? hdurl)
+      : (video?.url ?? null);
 
   const entry = {
     date: raw.date,
@@ -135,6 +142,9 @@ function normalizeEntry(raw) {
     credit: toCredit(raw.credit ?? raw.copyright),
     alt: BOILERPLATE_ALT.test(htmlToText(raw.alt)) ? '' : htmlToText(raw.alt),
     permalink: toAbsoluteUrl(raw.permalink),
+    video_kind: videoKind,
+    // For a video file, NASA's "HD image" is a still frame: use it as the poster.
+    poster: videoKind === 'file' ? realHdUrl(raw.hdurl) : null,
   };
   for (const [key, value] of Object.entries(optional)) {
     if (value) entry[key] = value;

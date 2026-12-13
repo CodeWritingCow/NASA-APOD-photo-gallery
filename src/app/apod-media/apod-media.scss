@@ -12,6 +12,12 @@
   aspect-ratio: 16 / 9;
 }
 
+// Video files keep their own aspect ratio; black fills any letterboxing.
+.video-file {
+  height: auto;
+  background: #000;
+}
+
 .fallback {
   padding: 16px;
 }

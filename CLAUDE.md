@@ -33,16 +33,17 @@ Both workflows run `anthropics/claude-code-action@v1` and authenticate with the 
   - `GET /api/apod?date=YYYY-MM-DD` (date optional, which means NASA's latest entry) validates the date (a real date, on or after 1995-06-16) before calling NASA, attaches the key server-side, and returns a normalized entry.
   - **Upstream** is `https://science.nasa.gov/wp-json/wp/v2/apod-basic`; the old `api.nasa.gov/planetary/apod` no longer works. `server/nasa-apod.js` adapts it:
     - Its documented `date` parameter is ignored, so one date is fetched as `/apod-basic/YYMMDD` and the latest as `/?per_page=1`. A returned entry with the wrong date becomes a 502.
-    - `url` there is the article page, so the media URL is scraped from `basic_html` (the first `<img>`/`<iframe>`, with `//` given `https:`).
-    - Placeholder `hdurl` values (`news-thumbnail.png`) are dropped.
+    - `url` there is the article page, so the media URL is scraped from `basic_html` (the first `<img>` for images; the first `<iframe>`, `<video>` or `<source>` for videos; `//` is given `https:`).
+    - A video's `video_kind` says which tag it came from: `embed` (`<iframe>`, a player page) or `file` (`<video>`/`<source>`, a video file; NASA's asset server forbids framing these).
+    - Placeholder `hdurl` values (`news-thumbnail.png`) are dropped. For a `file` video, NASA's `hdurl` is a still frame and becomes `poster`; videos never get `hdurl`.
     - `explanation`, `credit`, `alt` and `title` are converted from HTML to plain text.
-    - The client gets `date`, `title`, `explanation`, `media_type` and optionally `url`, `hdurl`, `credit`, `alt` and `permalink`.
+    - The client gets `date`, `title`, `explanation`, `media_type` and optionally `url`, `hdurl`, `video_kind`, `poster`, `credit`, `alt` and `permalink`.
   - Test fixtures in `server/fixtures/` are real NASA responses; refresh them with `node scripts/fetch-apod-fixtures.mjs`.
   - NASA failures map to server-written `{ error: { code, message } }`: 429 → 429, 400/404 passed through, 5xx/network → 502, timeout (10 s) → 504. Never echo NASA's text or the request URL, because both can contain the key.
   - Static files come only from the build output; other `/api/*` paths → 404 JSON; any other GET → `index.html`.
 - **Client (`src/app/`)**: standalone, zoneless components with signals.
   - `ApodStore` (`apod-store.ts`) holds `selectedDate` (`null` = latest entry, requested without a date) and an `httpResource` for `/api/apod`, which cancels superseded requests. It derives `latestDate`, `displayedDate`, `isLatest`, `isLoading`, `error` and `value`.
   - `apod-date.ts` formats and parses `YYYY-MM-DD` with local-date getters. Never use `toISOString()` for request dates; it shifts the day in many time zones.
-  - Components: `App` (toolbar, responsive 1/2/3-column grid, footer, loading/error states), `ApodMedia` (image or https-only sanitized video iframe, download and HD links), `ApodDetails`, `DatePanel` (`mode="field"` date picker or `mode="calendar"` inline calendar with return-to-latest; every instance is bound to the store).
+  - Components: `App` (toolbar, responsive 1/2/3-column grid, footer, loading/error states), `ApodMedia` (image; https-only video as a sanitized iframe for `embed` or a native `<video>` with poster for `file`, else a link; download and HD links for images), `ApodDetails`, `DatePanel` (`mode="field"` date picker or `mode="calendar"` inline calendar with return-to-latest; every instance is bound to the store).
 - NASA publishes on US Eastern time, so the visitor's "today" may not exist yet. That's why the initial load and return-to-latest omit the date.
 - OpenSpec (spec-driven schema) lives in `openspec/`: current behavior specs in `openspec/specs/` (`apod-proxy`, `apod-viewer`), planned changes in `openspec/changes/`, and finished ones in `openspec/changes/archive/`.

@@ -61,24 +61,73 @@ describe('ApodMedia', () => {
       ...image,
       media_type: 'video',
       url: 'https://www.youtube.com/embed/abc123?rel=0',
+      video_kind: 'embed',
       hdurl: undefined,
     });
     const frame = el.querySelector('iframe');
     expect(frame?.getAttribute('src')).toBe('https://www.youtube.com/embed/abc123?rel=0');
+    expect(el.querySelector('video')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('a.download')).toBeNull();
     expect(el.querySelector('a.hd')).toBeNull();
   });
 
   it('falls back to a plain link for a non-https video', async () => {
+    for (const video_kind of ['embed', 'file']) {
+      const el = await render({
+        ...image,
+        media_type: 'video',
+        url: 'http://example.com/video',
+        video_kind,
+        hdurl: undefined,
+      });
+      expect(el.querySelector('iframe')).toBeNull();
+      expect(el.querySelector('video')).toBeNull();
+      const link = el.querySelector<HTMLAnchorElement>('.fallback a');
+      expect(link?.getAttribute('href')).toBe('http://example.com/video');
+    }
+  });
+
+  const mp4 = 'https://assets.science.nasa.gov/apod/2026/october/clip.mp4';
+  const still = 'https://assets.science.nasa.gov/apod/2026/october/clip.jpg';
+
+  it('plays a video file in a native player with its poster', async () => {
     const el = await render({
       ...image,
       media_type: 'video',
-      url: 'http://example.com/video',
+      url: mp4,
+      video_kind: 'file',
+      poster: still,
       hdurl: undefined,
     });
+    const video = el.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video!.hasAttribute('controls')).toBe(true);
+    expect(video!.getAttribute('src')).toBe(mp4);
+    expect(video!.getAttribute('poster')).toBe(still);
+    expect(video!.getAttribute('aria-label')).toBe('Galaxy');
     expect(el.querySelector('iframe')).toBeNull();
-    const link = el.querySelector<HTMLAnchorElement>('.fallback a');
-    expect(link?.getAttribute('href')).toBe('http://example.com/video');
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('a.download')).toBeNull();
+    expect(el.querySelector('a.hd')).toBeNull();
+  });
+
+  it('omits a missing or non-https poster', async () => {
+    for (const poster of [undefined, 'http://example.com/still.jpg']) {
+      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind: 'file', poster, hdurl: undefined });
+      expect(el.querySelector('video')?.getAttribute('src')).toBe(mp4);
+      expect(el.querySelector('video')?.hasAttribute('poster')).toBe(false);
+    }
+  });
+
+  it('links to a video whose kind is missing or unknown', async () => {
+    for (const video_kind of [undefined, 'hologram']) {
+      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind, hdurl: undefined });
+      expect(el.querySelector('iframe')).toBeNull();
+      expect(el.querySelector('video')).toBeNull();
+      expect(el.querySelector<HTMLAnchorElement>('.fallback a')?.getAttribute('href')).toBe(mp4);
+      expect(el.querySelector('a.download')).toBeNull();
+    }
   });
 });
+
