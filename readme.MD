@@ -1,7 +1,7 @@
 ![My image](screenshot.gif)
 
 # NASA APOD Photo Gallery
-This repository contains the source for an [Angular application](https://nasa-space-photo-viewer.herokuapp.com/) for viewing images in NASA's Astronomy Picture of the Day (APOD) series. The application provides users with a calendar interface for finding the captioned images by date, and downloading each image or its HD version. Users can also watch any video that NASA uploaded as its "Picture of the Day." The application retrieves images and videos via the space agency's API, through a small Express server that keeps the API key out of the browser.
+This repository contains the source for an [Angular application](https://nasa-apod-photo-gallery.onrender.com/) for viewing images in NASA's Astronomy Picture of the Day (APOD) series. The application provides users with a calendar interface for finding the captioned images by date, and downloading each image or its HD version. Users can also watch any video that NASA uploaded as its "Picture of the Day." The application retrieves images and videos via the space agency's API, through a small Express server that keeps the API key out of the browser.
 
 ## Requirements
 
@@ -52,6 +52,16 @@ Then open http://localhost:4200.
 ```sh
 npm test             # server tests, client tests, and date tests in several time zones
 ```
+
+## Deployment
+
+The app runs on [Render](https://render.com) as a free web service, defined in `render.yaml`.
+
+1. In the Render dashboard, choose **New → Blueprint** and connect this repository.
+2. Enter your NASA API key for `TOKEN` when prompted.
+3. Render builds with `npm ci && npm run build`, starts with `npm start`, and redeploys on every push to `master`.
+
+Free services spin down after about 15 minutes without traffic, so the first request after that takes a little longer.
 
 ## Author
 **Gary Pang** - [garypang.dev](https://garypang.dev)
