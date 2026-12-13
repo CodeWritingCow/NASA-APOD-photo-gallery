@@ -1,4 +1,4 @@
-![My image](screenshot.gif)
+![NASA Space Photos: choosing dates from the calendar and the date picker](screenshot.gif)
 
 # NASA APOD Photo Gallery
 This repository contains the source for an [Angular application](https://nasa-apod-photo-gallery.onrender.com/) for viewing images in NASA's Astronomy Picture of the Day (APOD) series. The application provides users with a calendar interface for finding the captioned images by date, and downloading each image or its HD version. Users can also watch any video that NASA uploaded as its "Picture of the Day." The application retrieves images and videos via the space agency's API, through a small Express server that keeps the API key out of the browser.
