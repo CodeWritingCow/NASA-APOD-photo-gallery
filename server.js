@@ -1,36 +1,10 @@
-const express = require('express');
-const app = express();
-const bodyParser = require('body-parser');
+'use strict';
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: false }));
+const path = require('node:path');
+const { createApp } = require('./server/app');
+const { loadConfig } = require('./server/config');
 
-const port = process.env.PORT || 8080;
-const token = process.env.TOKEN || 'DEMO_KEY';
+const { port, apiKey } = loadConfig();
+const staticDir = path.join(__dirname, 'dist', 'nasa-apod', 'browser');
 
-app.use(express.static(__dirname));
-
-
-app.get('/', (req, res) => {
-	res.sendFile('index.html');
-});
-
-// If HTTP request is made to '/token' route without custom header name
-// Redirect to homepage. This prevents users from directly visiting the route
-app.use('/token', (req, res, next) => {
-	if (!req.headers['x-custom-header-name']) {
-		res.redirect('/');
-	}
-	next();
-});
-
-app.get('/token', (req, res) => {
-	res.json({'token': token});
-});
-
-// If user tries to visit non-existent routes, redirect to hompage.
-app.use((req, res, next) => {
-	res.status(404).redirect('/');
-});
-
-app.listen(port, () => console.log(`App is running on port: ${port}`));
+createApp({ apiKey, staticDir }).listen(port, () => console.log(`App is running on port: ${port}`));

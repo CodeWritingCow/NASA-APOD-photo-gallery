@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+.title {
+  margin: 0 0 4px;
+  font: var(--mat-sys-headline-small);
+}
+
+.date {
+  margin: 0 0 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.explanation {
+  line-height: 1.6;
+}
+
+.credit {
+  color: var(--mat-sys-on-surface-variant);
+}

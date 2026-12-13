@@ -1,23 +1,60 @@
 ![My image](screenshot.gif)
 
 # NASA APOD Photo Gallery
-This repository contains the source for an [AngularJS application](https://nasa-space-photo-viewer.herokuapp.com/) for viewing images in NASA's Astronomy Picture of the Day (APOD) series. The application provides users with a calendar interface for finding the captioned images by date, and downloading each image or its HD version. Users can also watch any video that NASA uploaded as its "Picture of the Day." The application retrieves images and videos via the space agency's API.
+This repository contains the source for an [Angular application](https://nasa-space-photo-viewer.herokuapp.com/) for viewing images in NASA's Astronomy Picture of the Day (APOD) series. The application provides users with a calendar interface for finding the captioned images by date, and downloading each image or its HD version. Users can also watch any video that NASA uploaded as its "Picture of the Day." The application retrieves images and videos via the space agency's API, through a small Express server that keeps the API key out of the browser.
 
 ## Requirements
 
+#### Node.js
+
+- Node.js 24.15 or later (see `engines` in `package.json`).
+
 #### External API Key
 
-- This project makes use of NASA's APOD API to access images and videos. To get an API key, visit: https://api.nasa.gov/index.html#apply-for-an-api-key
+- This project reads NASA's APOD service at https://science.nasa.gov/wp-json/wp/v2/apod-basic for images and videos. It replaced the old `api.nasa.gov/planetary/apod` endpoint. To get an API key, visit: https://api.nasa.gov
+- Set it in the `TOKEN` environment variable. Without it the server falls back to NASA's shared `DEMO_KEY`. The new endpoint accepts a key "for expanded usage" but does not currently require one.
 
 #### Key Dependencies
 
 - [Node.js](https://nodejs.org/en/) with [Express.js](https://expressjs.com/) web framework
-- [AngularJS](https://angularjs.org/) web framework
-- [Angular Material](https://material.angular.io/) components for Angular
-- [Material Icons](https://fonts.googleapis.com/icon?family=Material+Icons) style sheet
+- [Angular](https://angular.dev/) web framework
+- [Angular Material](https://material.angular.dev/) components for Angular
+- [Material Icons](https://fonts.google.com/icons) font
+
+## Getting started
+
+```sh
+npm install
+npm run build        # build the client into dist/
+npm start            # serve the app and /api on http://localhost:8080
+```
+
+Environment variables:
+
+| Variable | Default    | Purpose                    |
+| -------- | ---------- | -------------------------- |
+| `TOKEN`  | `DEMO_KEY` | NASA API key (server only) |
+| `PORT`   | `8080`     | Port the server listens on |
+
+### Development
+
+Run these in two terminals:
+
+```sh
+npm run dev:server   # Express API on :8080, restarts on change
+npm run dev          # Angular dev server on :4200, proxies /api to :8080
+```
+
+Then open http://localhost:4200.
+
+### Tests
+
+```sh
+npm test             # server tests, client tests, and date tests in several time zones
+```
 
 ## Author
 **Gary Pang** - [garypang.dev](https://garypang.dev)
 
 ## References
-- [NASA APOD API documentation](https://api.nasa.gov/api.html#apod)
+- [NASA Open APIs](https://api.nasa.gov) (APOD: `https://science.nasa.gov/wp-json/wp/v2/apod-basic`)

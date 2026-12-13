@@ -17,6 +17,32 @@ The server SHALL expose `GET /api/apod`, taking an optional `date` query paramet
 - **WHEN** a client requests `GET /api/apod` with no date
 - **THEN** the server responds 200 with NASA's current APOD entry
 
+### Requirement: Normalized entry shape
+Each entry returned by the server SHALL carry `date`, `title`, `media_type` and a plain-text `explanation`. It MAY carry `url` (the image or video itself, never an article page), `hdurl` (a full-resolution image, never a generic placeholder), plain-text `credit`, plain-text `alt` and `permalink` (NASA's article page). Text fields SHALL contain no HTML tags or entities.
+
+#### Scenario: Image entry
+- **WHEN** NASA's entry for a date is an image whose page shows `https://assets.science.nasa.gov/.../photo.jpg`
+- **THEN** the response's `url` is that image's address, `hdurl` is NASA's full-resolution image, and `media_type` is `image`
+
+#### Scenario: Video entry
+- **WHEN** NASA's entry for 2017-02-01 is a video embedded from `//www.youtube.com/embed/Zg9Y4g4e1mU?rel=0`
+- **THEN** the response's `url` is `https://www.youtube.com/embed/Zg9Y4g4e1mU?rel=0` and it has no `hdurl`
+
+#### Scenario: Placeholder HD image
+- **WHEN** NASA reports a generic placeholder graphic as the entry's HD image
+- **THEN** the response has no `hdurl`
+
+#### Scenario: HTML text
+- **WHEN** NASA's explanation is `<strong>Explanation:</strong> Based on its <a href="...">orbit</a> &amp; more` and its credit is `<b> Image Credit: </b> <a href="...">Jane Doe</a>`
+- **THEN** the response's `explanation` is `Based on its orbit & more` and its `credit` is `Jane Doe`
+
+### Requirement: Entry matches the requested date
+When a date is requested, the server SHALL return an entry only if NASA's entry carries that same date.
+
+#### Scenario: NASA returns a different date
+- **WHEN** a client requests `GET /api/apod?date=2017-02-01` and NASA answers with an entry dated 2026-12-12
+- **THEN** the server responds 502 with a JSON error instead of the wrong entry
+
 ### Requirement: API key stays on the server
 The server SHALL attach the NASA API key to its NASA requests itself. The key SHALL NOT appear in any response body, header or redirect sent to clients, and no route SHALL return it.
 
@@ -29,7 +55,7 @@ The server SHALL attach the NASA API key to its NASA requests itself. The key SH
 - **THEN** the server does not return the API key
 
 ### Requirement: Key configuration
-The server SHALL read the NASA API key from the `TOKEN` environment variable. When `TOKEN` is unset, it SHALL use NASA's `DEMO_KEY`.
+The server SHALL read the NASA API key from the `TOKEN` environment variable and send it with its NASA requests. When `TOKEN` is unset, it SHALL use NASA's `DEMO_KEY`.
 
 #### Scenario: Configured key
 - **WHEN** the server starts with `TOKEN` set

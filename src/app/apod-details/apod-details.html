@@ -1,0 +1,9 @@
+<h2 class="title">{{ entry().title }}</h2>
+@if (date(); as d) {
+  <p class="date">{{ d | date: 'fullDate' }}</p>
+}
+<mat-divider />
+<p class="explanation">{{ entry().explanation }}</p>
+@if (credit(); as c) {
+  <p class="credit"><em>Credit: {{ c }}</em></p>
+}

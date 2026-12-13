@@ -1,12 +1,24 @@
 {
   "name": "nasa-apod-space-photo-gallery",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "private": true,
   "description": "App that shows NASA's Astronomy Picture of the Day (APOD) by date via the space agency's API",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon server.js"
+    "ng": "ng",
+    "build": "ng build",
+    "start": "node server.js",
+    "dev": "ng serve",
+    "dev:server": "node --watch server.js",
+    "test": "npm run test:server && npm run test:client && npm run test:timezones",
+    "test:server": "node --test \"server/**/*.test.js\"",
+    "test:client": "ng test --watch=false",
+    "test:timezones": "node scripts/test-timezones.mjs"
   },
+  "engines": {
+    "node": ">=24.15"
+  },
+  "packageManager": "npm@11.21.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CodeWritingCow/NASA-APOD-photo-gallery.git"
@@ -15,8 +27,6 @@
     "Angular",
     "Material",
     "Design",
-    "Angular",
-    "Material",
     "NASA",
     "space",
     "astronomy",
@@ -29,9 +39,24 @@
   },
   "homepage": "https://github.com/CodeWritingCow/NASA-APOD-photo-gallery#readme",
   "dependencies": {
-    "body-parser": "^1.17.1",
-    "express": "^4.15.2",
-    "gulp": "^3.9.1",
-    "gulp-ng-config": "^1.4.0"
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cdk": "^22.3.3",
+    "@angular/cli": "^22.3.1",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/material": "^22.3.3",
+    "@angular/platform-browser": "^22.3.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
   }
 }

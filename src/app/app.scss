@@ -1,0 +1,108 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.toolbar {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  gap: 8px;
+}
+
+.site-name {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.links a {
+  color: inherit;
+}
+
+@media (max-width: 599.98px) {
+  .toolbar {
+    padding-inline: 12px;
+    gap: 0;
+  }
+
+  .site-name {
+    font: var(--mat-sys-title-medium);
+  }
+
+  .links a {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
+// One column on phones and tablets; two from 960px (date card hidden, like
+// the old hide-md); three from 1280px.
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .date-card {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
+  }
+
+  .date-card {
+    display: block;
+  }
+}
+
+.card {
+  overflow: hidden;
+}
+
+// The compact date field sits in the media card from 600px; phones use the
+// calendar card instead, as before.
+@media (max-width: 599.98px) {
+  .media-date {
+    display: none;
+  }
+}
+
+.status {
+  padding: 16px;
+  margin: 0;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-error);
+}
+
+.error p {
+  margin: 0;
+}
+
+.status-actions {
+  padding: 0 16px 12px;
+}
+
+.footer {
+  padding: 16px;
+  text-align: center;
+}

@@ -47,15 +47,15 @@ The date sent to the server SHALL be the calendar date the visitor selected in t
 - **THEN** the request uses the date `2026-03-10`, not `2026-03-09`
 
 ### Requirement: Display entry details
-For a loaded entry the viewer SHALL show its title, its explanation and the selected date. It SHALL show the copyright holder only when the entry has one.
+For a loaded entry the viewer SHALL show its title, its explanation as plain text, and the selected date. It SHALL show a "Credit:" line only when the entry has a credit.
 
-#### Scenario: Entry with copyright
-- **WHEN** an entry with a copyright value is displayed
-- **THEN** the title, explanation, date and copyright are shown
+#### Scenario: Entry with credit
+- **WHEN** an entry with a credit value is displayed
+- **THEN** the title, explanation, date and a "Credit:" line are shown
 
-#### Scenario: Entry without copyright
-- **WHEN** an entry has no copyright value
-- **THEN** no copyright line is shown
+#### Scenario: Entry without credit
+- **WHEN** an entry has no credit value
+- **THEN** no credit line is shown
 
 ### Requirement: Render image entries
 When an entry's media type is image, the viewer SHALL display the image and offer a standard-resolution download link. It SHALL offer an HD link only when the entry has an HD URL.
@@ -67,6 +67,17 @@ When an entry's media type is image, the viewer SHALL display the image and offe
 #### Scenario: Image without HD version
 - **WHEN** an image entry has no HD URL
 - **THEN** no HD link is shown
+
+#### Scenario: Image alt text
+- **WHEN** an image entry has alt text
+- **THEN** the image uses it as its alternative text, falling back to the title when there is none
+
+### Requirement: Link to NASA's page when media is unavailable
+When an entry has no media URL, the viewer SHALL link to the entry's NASA article page if one is known.
+
+#### Scenario: Entry without media URL
+- **WHEN** an entry with a NASA article page but no media URL is displayed
+- **THEN** the viewer shows a link to that article page in place of the media
 
 ### Requirement: Render video entries
 When an entry's media type is video, the viewer SHALL embed the video URL in an inline frame and SHALL NOT show image download links.

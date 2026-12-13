@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md (Why) for the motivation, and `specs/apod-viewer` and `specs/apod-proxy` for the required behavior. The current app is about 175 lines across `index.html`, `app.js`, `server.js` and two `ng-include` partials. It has no build step and no tests. It deploys to Heroku with `web: node server.js`. The local Node version is 22.12.
+See proposal.md (Why) for the motivation, and `specs/apod-viewer` and `specs/apod-proxy` for the required behavior. The current app is about 175 lines across `index.html`, `app.js`, `server.js` and two `ng-include` partials. It has no build step and no tests. It deploys to Heroku with `web: node server.js`. Angular 22 requires Node `^22.22.3 || >=24.15`, so development and deployment use Node 24 LTS (the local Node was upgraded from 22.12 to 24.24).
 
 Because the app is this small, a hybrid AngularJS/Angular migration (ngUpgrade) would cost more than it saves. This is a rewrite done in one pass.
 
@@ -34,7 +34,7 @@ Use the latest stable Angular at implementation time through `ng new`. That give
 The components are:
 - `App`, the shell holding the toolbar, cards and footer;
 - `ApodMedia`, for the image or video plus the download and HD actions;
-- `ApodDetails`, for the title, explanation and copyright;
+- `ApodDetails`, for the title, explanation and credit;
 - `DatePanel`, for the inline calendar, the date picker and the return-to-latest control.
 
 State lives in one `ApodStore` service:
@@ -64,9 +64,28 @@ Split the server into two files:
 2. Call NASA with `fetch(url, { signal: AbortSignal.timeout(10_000) })`.
 3. Map the result: 429 stays 429, 400 and 404 pass through, 5xx or a network error becomes 502, and a timeout becomes 504. Errors are returned as `{ error: { code, message } }`.
 
-Error messages are written by the server, never copied from NASA's text, so the key can't leak through an echoed URL. The server applies no upper date limit, because NASA's "today" (US Eastern) differs from the server's (UTC). Any date NASA doesn't have yet comes back from NASA as 400, and that 400 is passed through.
-- *Alternatives:* `axios` or `node-fetch`. Rejected because Node 22 has `fetch` built in.
+Error messages are written by the server, never copied from NASA's text, so the key can't leak through an echoed URL. The server applies no upper date limit, because NASA's "today" (US Eastern) differs from the server's (UTC). Any date NASA doesn't have yet comes back from NASA as 404, and that 404 is passed through.
+- *Alternatives:* `axios` or `node-fetch`. Rejected because Node 24 has `fetch` built in.
 - *Body parsing:* not needed, so `body-parser` is dropped.
+
+### 5a. Adapter for NASA's new APOD endpoint
+NASA moved APOD to `https://science.nasa.gov/wp-json/wp/v2/apod-basic` (a WordPress REST route). Testing it on 2026-12-12 found:
+- **The documented `date`, `start_date`/`end_date` and `count` parameters are ignored.** Every query returns the newest 25 entries, newest first. `api_key` is accepted but has no visible effect.
+- **One date:** `GET /apod-basic/YYMMDD` (for example `/170201`) returns one entry, or a JSON 404 (`apod_basic_not_found`). **Latest entry:** `GET /apod-basic/?per_page=1` returns a one-entry array.
+- **`url` is always the article page.** For recent images, `hdurl` is the image. For videos and older entries it's a generic placeholder (`.../news-thumbnail.png`).
+- **The real media is in `basic_html`:** the first `<img src>` for images, or the first `<iframe src>` (often protocol-relative, `//www.youtube.com/...`) for videos.
+- **`explanation`, `credit` and `copyright` are HTML** (`credit === copyright`). The explanation starts with `<strong>Explanation:</strong>`, and credits with `Image Credit:` or similar.
+- CORS is open, and responses carry `cache-control: max-age=60`.
+
+So the server, in `server/nasa-apod.js`, is an adapter that returns a stable `ApodEntry` shape:
+1. **Request:** `{nasaUrl}/YYMMDD` for a date, or `{nasaUrl}/?per_page=1` for the latest, with `api_key` attached. If a dated request comes back with a different `date`, return a 502 rather than the wrong picture. That protects against NASA changing the route's behavior.
+2. **Media:** `url` is the first `<img>`/`<iframe>`/`<video>`/`<source>` `src` in `basic_html`, with `//` URLs given `https:`. For images, fall back to a non-placeholder `hdurl`. `hdurl` is kept only for images, and only when it isn't the placeholder.
+3. **Text:** strip tags from `explanation`, `credit` and `alt`, decode entities, collapse whitespace, and drop the leading `Explanation:` and `... Credit ...:` labels.
+4. **Pass-through:** `date`, `title` (entity-decoded), `media_type`, and `permalink`, which the client uses as a link when there is no media URL.
+
+The client keeps its contract, apart from `copyright` becoming `credit`, plus the new `alt` and `permalink` fields.
+- *Alternative:* call `science.nasa.gov` directly from the browser, which CORS allows. Rejected because it would move HTML scraping and sanitizing into the client, and the proxy keeps the key and the error mapping on the server.
+- *Alternative:* render the HTML explanation with its links. Rejected in favor of plain text (simpler, with no HTML injection surface), as decided with the user.
 
 ### 6. Static serving limited to the build output
 - Run `express.static` on `dist/<project>/browser` only.
@@ -88,7 +107,7 @@ Nothing else in the repository can be reached over HTTP.
   - `build` runs `ng build`;
   - `start` runs `node server.js`, which is what Heroku and production use;
   - `dev` runs `ng serve` with `proxy.conf.json` forwarding `/api` to `localhost:8080`, while `node --watch server.js` runs in a second terminal. `node --watch` replaces nodemon, which was never declared as a dependency.
-- Set `engines.node` to `>=22.12`.
+- Set `engines.node` to `>=24.15`, which is Angular 22's minimum on the Node 24 line. Heroku reads it to pick the runtime.
 - Remove `gulp`, `gulp-ng-config`, `gulpfile.js` and the Universal Analytics snippet.
 
 ### 9. Testing
@@ -103,14 +122,16 @@ Nothing else in the repository can be reached over HTTP.
 - **Heroku build time and slug size** grow with the Angular CLI dev dependencies. → The buildpack prunes dev dependencies after `build`. Only `express` is a runtime dependency.
 - **Material 3 looks different** from Material 1.1 (color, density, shape). → Pick a blue/indigo M3 palette close to the old default and accept the remaining differences, as stated under Non-Goals.
 - **Embedded video URLs come from NASA data.** → Embed only `https:` URLs, and only for video entries.
-- **`DEMO_KEY` rate limits** of about 30 requests an hour per IP are now shared by all visitors, because every request comes from the server's IP. → Production must set `TOKEN`. The 429 mapping and its error message make the failure visible.
+- **`DEMO_KEY` rate limits** of about 30 requests an hour per IP would be shared by all visitors, because every request comes from the server's IP. NASA documents `api_key` "for expanded usage", though today the new endpoint doesn't appear to enforce it. → Production should still set `TOKEN`. The 429 mapping and its error message make any limit visible.
+- **The new endpoint is undocumented in the ways we rely on.** The `/YYMMDD` route and the media inside `basic_html` aren't in NASA's docs, and the documented `date` parameter doesn't work. → The adapter checks that the returned date matches, and its parsing is covered by tests with fixtures copied from real responses. If NASA fixes `?date=`, switching over is a one-line change in the adapter.
+- **HTML scraping is brittle.** → Use only the first media `src`, fall back to `hdurl`, and fall back again to a link to NASA's article page (`permalink`), so a markup change degrades to a link instead of an error.
 - **Angular release cadence** brings a new major about every 6 months. → Keep to `ng update`, and pin the major in `package.json`.
 
 ## Migration Plan
 
 1. Build the new app on a feature branch. The old files stay until the new app passes its tests.
 2. Delete the legacy files (`app.js`, `index.html` at the root, `navMenu.htm`, `footer.htm`, `gulpfile.js`) in the same branch. Update `CLAUDE.md` and `readme.MD`.
-3. Deploy to Heroku, confirm `TOKEN` is set, then smoke-test:
+3. Deploy to Heroku, confirm `TOKEN` is set (recommended, though the new endpoint doesn't currently require it), then smoke-test:
    - the latest entry;
    - 2017-02-01, a video entry;
    - a date before 1995-06-16 through the API;
