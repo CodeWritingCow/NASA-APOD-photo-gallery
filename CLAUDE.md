@@ -19,6 +19,14 @@ Angular 22 + Angular Material single-page app that shows NASA's Astronomy Pictur
   - `npm run test:timezones`: `src/app/apod-date.spec.ts` under several `TZ` values (`scripts/test-timezones.mjs`).
 - Run one client spec: `npx ng test --watch=false --include=src/app/<file>.spec.ts`.
 
+## GitHub Actions
+
+Both workflows run `anthropics/claude-code-action@v1` and authenticate with the `CLAUDE_CODE_OAUTH_TOKEN` repository secret.
+
+- `.github/workflows/claude-code-review.yml` (job `claude-review`) reviews every PR when it is opened, updated, reopened or marked ready, and posts inline comments.
+- `.github/workflows/claude.yml` runs Claude Code when `@claude` appears in an issue (title or body), an issue or PR comment, or a PR review. It can read CI results.
+- No workflow runs `npm test` or the build, so run `npm test` locally before pushing. Render builds `master` on its own (see Overview).
+
 ## Architecture
 
 - **`server.js`** reads config (`server/config.js`) and starts the app from **`server/app.js`** (`createApp({ apiKey, nasaUrl, fetchImpl, staticDir, timeoutMs })`):
@@ -37,4 +45,4 @@ Angular 22 + Angular Material single-page app that shows NASA's Astronomy Pictur
   - `apod-date.ts` formats and parses `YYYY-MM-DD` with local-date getters. Never use `toISOString()` for request dates; it shifts the day in many time zones.
   - Components: `App` (toolbar, responsive 1/2/3-column grid, footer, loading/error states), `ApodMedia` (image or https-only sanitized video iframe, download and HD links), `ApodDetails`, `DatePanel` (`mode="field"` date picker or `mode="calendar"` inline calendar with return-to-latest; every instance is bound to the store).
 - NASA publishes on US Eastern time, so the visitor's "today" may not exist yet. That's why the initial load and return-to-latest omit the date.
-- Planned changes live in `openspec/` (OpenSpec, spec-driven schema).
+- OpenSpec (spec-driven schema) lives in `openspec/`: current behavior specs in `openspec/specs/` (`apod-proxy`, `apod-viewer`), planned changes in `openspec/changes/`, and finished ones in `openspec/changes/archive/`.
