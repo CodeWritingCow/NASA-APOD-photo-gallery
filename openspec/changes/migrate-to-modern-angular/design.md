@@ -21,7 +21,7 @@ Because the app is this small, a hybrid AngularJS/Angular migration (ngUpgrade) 
 ## Decisions
 
 ### 1. Angular workspace at the repo root, server stays at `server.js`
-Generate the Angular app at the root (`angular.json`, `src/`) next to `server.js`. The `Procfile` stays `web: node server.js`, and the Heroku Node buildpack runs the `build` script automatically.
+Generate the Angular app at the root (`angular.json`, `src/`) next to `server.js`. Production runs `npm ci && npm run build`, then `node server.js` (originally on Heroku; now on Render via `render.yaml`).
 - *Alternative:* separate `client/` and `server/` packages. Rejected because it means two manifests and two installs for a two-route server.
 
 ### 2. Current Angular: standalone, zoneless, signals
@@ -105,9 +105,9 @@ Nothing else in the repository can be reached over HTTP.
 ### 8. Tooling and scripts
 - Scripts:
   - `build` runs `ng build`;
-  - `start` runs `node server.js`, which is what Heroku and production use;
+  - `start` runs `node server.js`, which is what production (Render) uses;
   - `dev` runs `ng serve` with `proxy.conf.json` forwarding `/api` to `localhost:8080`, while `node --watch server.js` runs in a second terminal. `node --watch` replaces nodemon, which was never declared as a dependency.
-- Set `engines.node` to `>=24.15`, which is Angular 22's minimum on the Node 24 line. Heroku reads it to pick the runtime.
+- Set `engines.node` to `>=24.15`, which is Angular 22's minimum on the Node 24 line. Render pins the major with `NODE_VERSION=24` in `render.yaml`.
 - Remove `gulp`, `gulp-ng-config`, `gulpfile.js` and the Universal Analytics snippet.
 
 ### 9. Testing
@@ -119,7 +119,7 @@ Nothing else in the repository can be reached over HTTP.
 ## Risks / Trade-offs
 
 - **NASA's day is not the visitor's day.** A visitor ahead of US Eastern time can pick "today" before NASA has published it. → The initial load and return-to-latest never name a date. An explicitly chosen unpublished day shows the error state.
-- **Heroku build time and slug size** grow with the Angular CLI dev dependencies. → The buildpack prunes dev dependencies after `build`. Only `express` is a runtime dependency.
+- **Build time** grows with the Angular CLI dev dependencies, which the build needs installed. → Only `express` is a runtime dependency, and `NODE_ENV` stays unset at build time so `npm ci` installs the dev dependencies.
 - **Material 3 looks different** from Material 1.1 (color, density, shape). → Pick a blue/indigo M3 palette close to the old default and accept the remaining differences, as stated under Non-Goals.
 - **Embedded video URLs come from NASA data.** → Embed only `https:` URLs, and only for video entries.
 - **`DEMO_KEY` rate limits** of about 30 requests an hour per IP would be shared by all visitors, because every request comes from the server's IP. NASA documents `api_key` "for expanded usage", though today the new endpoint doesn't appear to enforce it. → Production should still set `TOKEN`. The 429 mapping and its error message make any limit visible.
@@ -131,12 +131,12 @@ Nothing else in the repository can be reached over HTTP.
 
 1. Build the new app on a feature branch. The old files stay until the new app passes its tests.
 2. Delete the legacy files (`app.js`, `index.html` at the root, `navMenu.htm`, `footer.htm`, `gulpfile.js`) in the same branch. Update `CLAUDE.md` and `readme.MD`.
-3. Deploy to Heroku, confirm `TOKEN` is set (recommended, though the new endpoint doesn't currently require it), then smoke-test:
+3. Deploy to Render (`render.yaml`), confirm `TOKEN` is set (recommended, though the new endpoint doesn't currently require it), then smoke-test:
    - the latest entry;
    - 2017-02-01, a video entry;
    - a date before 1995-06-16 through the API;
    - `/server.js` returns no source.
-4. Rollback: `heroku rollback` to the previous release. No data or schema is involved.
+4. Rollback: redeploy the previous deploy from the Render dashboard. No data or schema is involved.
 
 ## Open Questions
 

@@ -88,5 +88,5 @@
 
 ## Workflow follow-up
 
-- Deploy to Heroku after review, confirm `TOKEN` is set, and repeat the 7.1 smoke test against the deployed URL. Rollback is `heroku rollback`.
+- Deploy to Render (`render.yaml`) after review, confirm `TOKEN` is set, and repeat the 7.1 smoke test against the deployed URL. Rollback is redeploying the previous deploy from the Render dashboard.
 - Archive the change once it's deployed and verified.

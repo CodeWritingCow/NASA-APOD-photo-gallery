@@ -1,0 +1,19 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: nasa-apod-photo-gallery
+    runtime: node
+    plan: free
+    branch: master
+    autoDeploy: true
+    # NODE_ENV stays unset so `npm ci` installs the Angular CLI devDependencies the build needs.
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    # `/` serves index.html without calling NASA, so health checks don't spend API quota.
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # NASA API key; Render asks for the value when the Blueprint is created.
+      - key: TOKEN
+        sync: false

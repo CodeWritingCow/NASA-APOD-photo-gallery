@@ -38,6 +38,6 @@ NASA has also moved APOD from `https://api.nasa.gov/planetary/apod` to `https://
 - **Upstream API**: the server now calls `https://science.nasa.gov/wp-json/wp/v2/apod-basic` in place of `https://api.nasa.gov/planetary/apod`.
 - **APIs**: `GET /token` is removed and `GET /api/apod` is added. Any external caller of `/token` breaks, though only the app is expected to use it.
 - **Dependencies**: adds the Angular framework, the Angular CLI and Angular Material. Removes `gulp`, `gulp-ng-config` and `body-parser`. `express` is kept and upgraded.
-- **Build and deploy**: a build step now exists. `npm start` and the Heroku setup must run the build before `node server.js`. The `Procfile` command stays the same. The required Node version must be declared in `engines`.
+- **Build and deploy**: a build step now exists. `npm start` and the hosting setup (Render, via `render.yaml`) must run the build before `node server.js`. The required Node version must be declared in `engines`.
 - **Docs**: `CLAUDE.md` and `readme.MD` need updates for the new commands and architecture.
 - **Out of scope**: new gallery features (grids, date ranges, favorites, routing), changing hosting providers, and replacing analytics.

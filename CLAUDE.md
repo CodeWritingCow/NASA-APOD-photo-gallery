@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Angular 22 + Angular Material single-page app that shows NASA's Astronomy Picture of the Day (APOD) for a user-selected date. An Express 5 server serves the built client and proxies NASA's API so the API key stays on the server. Deployed to Heroku (`Procfile`: `web: node server.js`; the Node buildpack runs `npm run build` automatically).
+Angular 22 + Angular Material single-page app that shows NASA's Astronomy Picture of the Day (APOD) for a user-selected date. An Express 5 server serves the built client and proxies NASA's API so the API key stays on the server. Deployed to Render as a free web service defined in `render.yaml` (a Blueprint): it builds with `npm ci && npm run build`, starts with `npm start`, pins `NODE_VERSION=24`, and `TOKEN` is set in the Render dashboard. Pushes to `master` deploy automatically.
 
 ## Commands
 
