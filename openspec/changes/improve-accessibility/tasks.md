@@ -2,8 +2,8 @@
 
 ## 1. Automated accessibility checks
 
-- [ ] 1.1 Add `axe-core` as a devDependency and verify `npm install` succeeds.
-- [ ] 1.2 Add `src/app/testing/axe.ts` with `expectNoA11yViolations(el)`, which runs the WCAG A/AA tags and skips color-contrast. Verify it fails on a known-bad snippet, such as an `<img>` without alt, in a small spec.
+- [x] 1.1 Add `axe-core` as a devDependency and verify `npm install` succeeds.
+- [x] 1.2 Add `src/app/testing/axe.ts` with `expectNoA11yViolations(el)`, which runs the WCAG A/AA tags and skips color-contrast. Verify it fails on a known-bad snippet, such as an `<img>` without alt, in a small spec.
 
 ## 2. Page structure and title
 
@@ -33,11 +33,11 @@
 
 - [x] 5.1 Add a `hidden` description element holding the explanation, and `aria-describedby` on the iframe and video. Verify with `apod-media.spec.ts` for the embed and file kinds.
 - [x] 5.2 Add "(opens in new tab)" to the accessible names of every `target="_blank"` link, keeping the visible label inside the name. Update the `apod-media.spec.ts` label assertions.
-- [ ] 5.3 Run `expectNoA11yViolations` in `apod-media.spec.ts` for image, embed, file and link fallback, and in `app.spec.ts` for the loaded, loading and error states. Verify that `npm run test:client` passes.
+- [x] 5.3 Run `expectNoA11yViolations` in `apod-media.spec.ts` for image, embed, file and link fallback, and in `app.spec.ts` for the loaded, loading and error states. Verify that `npm run test:client` passes.
 
 ## 6. Integration
 
-- [ ] 6.1 Run `npm test` (all three suites) and verify that it passes.
+- [x] 6.1 Run `npm test` (all three suites) and verify that it passes.
 - [ ] 6.2 Run `npm run build && npm start` and check the app in Chrome with Lighthouse or axe at 375, 960 and 1440 px. Fix any contrast or other failures, and re-run until there are zero violations.
 - [ ] 6.3 Do a keyboard-only pass (header, date field, calendar, return-to-latest, downloads) and verify that focus is always visible and never lost.
 

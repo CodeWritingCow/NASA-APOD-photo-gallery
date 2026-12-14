@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApodEntry } from '../apod-store';
+import { expectNoA11yViolations } from '../testing/axe';
 import { ApodMedia } from './apod-media';
 
 const image: ApodEntry = {
@@ -160,6 +161,20 @@ describe('ApodMedia', () => {
       expect(el.querySelector('video')).toBeNull();
       expect(el.querySelector<HTMLAnchorElement>('.fallback a')?.getAttribute('href')).toBe(mp4);
       expect(el.querySelector('a.download')).toBeNull();
+    }
+  });
+
+  it('has no WCAG A/AA violations for any media kind', async () => {
+    const video = { ...image, media_type: 'video', hdurl: undefined };
+    const entries: ApodEntry[] = [
+      image,
+      { ...video, url: 'https://www.youtube.com/embed/abc123', video_kind: 'embed' },
+      { ...video, url: mp4, video_kind: 'file', poster: still },
+      { ...video, url: 'http://example.com/video', video_kind: 'embed' },
+      { ...video, url: undefined, permalink: 'https://science.nasa.gov/x/' },
+    ];
+    for (const entry of entries) {
+      await expectNoA11yViolations(await render(entry));
     }
   });
 });

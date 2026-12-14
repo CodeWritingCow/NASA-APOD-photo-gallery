@@ -7,6 +7,7 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatCalendarHarness } from '@angular/material/datepicker/testing';
 import { Title } from '@angular/platform-browser';
 import { App } from './app';
+import { expectNoA11yViolations } from './testing/axe';
 
 const entry = (date: string) => ({
   date,
@@ -171,5 +172,25 @@ describe('App', () => {
 
     expect(el.querySelector('[role="alert"]')).toBeNull();
     expect(el.querySelector('app-apod-details .title')?.textContent).toContain('Entry ');
+  });
+
+  it('has no WCAG A/AA violations while loading, when loaded, or after an error', async () => {
+    const req = await pending();
+    fixture.detectChanges();
+    await expectNoA11yViolations(el);
+
+    req.flush(entry('2026-12-11'));
+    await render();
+    await expectNoA11yViolations(el);
+
+    const calendar = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatCalendarHarness);
+    await manualChangeDetection(() => calendar.selectCell({ text: '5' }));
+    (await pending()).flush(
+      { error: { code: 'not_found' } },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await render();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    await expectNoA11yViolations(el);
   });
 });
