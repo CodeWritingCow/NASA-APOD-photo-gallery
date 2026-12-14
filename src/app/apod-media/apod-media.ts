@@ -12,7 +12,11 @@ import { ApodEntry } from '../apod-store';
   styleUrl: './apod-media.scss',
 })
 export class ApodMedia {
+  private static nextId = 0;
   private readonly sanitizer = inject(DomSanitizer);
+
+  /** Id of the hidden explanation that describes a video player. */
+  protected readonly descriptionId = `apod-media-description-${ApodMedia.nextId++}`;
 
   readonly entry = input.required<ApodEntry>();
 

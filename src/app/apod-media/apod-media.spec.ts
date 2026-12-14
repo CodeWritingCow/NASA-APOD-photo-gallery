@@ -18,6 +18,14 @@ async function render(entry: ApodEntry) {
   return fixture.nativeElement as HTMLElement;
 }
 
+/** The text of the element that describes `target`, which must stay hidden. */
+function description(el: HTMLElement, target: Element): string | undefined {
+  const id = target.getAttribute('aria-describedby');
+  const node = id ? el.querySelector<HTMLElement>(`[id="${id}"]`) : null;
+  expect(node?.hidden).toBe(true);
+  return node?.textContent ?? undefined;
+}
+
 describe('ApodMedia', () => {
   it('shows an image with download and HD links', async () => {
     const el = await render(image);
@@ -43,7 +51,13 @@ describe('ApodMedia', () => {
 
   it("links to NASA's article page when there is no media URL", async () => {
     const permalink = 'https://science.nasa.gov/image-article/apod-2017-february-1-x/';
-    const el = await render({ ...image, media_type: 'video', url: undefined, hdurl: undefined, permalink });
+    const el = await render({
+      ...image,
+      media_type: 'video',
+      url: undefined,
+      hdurl: undefined,
+      permalink,
+    });
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector<HTMLAnchorElement>('a.permalink')?.getAttribute('href')).toBe(permalink);
@@ -66,6 +80,8 @@ describe('ApodMedia', () => {
     });
     const frame = el.querySelector('iframe');
     expect(frame?.getAttribute('src')).toBe('https://www.youtube.com/embed/abc123?rel=0');
+    expect(frame?.getAttribute('title')).toBe('Galaxy');
+    expect(description(el, frame!)).toBe('Text');
     expect(el.querySelector('video')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('a.download')).toBeNull();
@@ -106,6 +122,7 @@ describe('ApodMedia', () => {
     expect(video!.getAttribute('src')).toBe(mp4);
     expect(video!.getAttribute('poster')).toBe(still);
     expect(video!.getAttribute('aria-label')).toBe('Galaxy');
+    expect(description(el, video!)).toBe('Text');
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('a.download')).toBeNull();
@@ -114,7 +131,14 @@ describe('ApodMedia', () => {
 
   it('omits a missing or non-https poster', async () => {
     for (const poster of [undefined, 'http://example.com/still.jpg']) {
-      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind: 'file', poster, hdurl: undefined });
+      const el = await render({
+        ...image,
+        media_type: 'video',
+        url: mp4,
+        video_kind: 'file',
+        poster,
+        hdurl: undefined,
+      });
       expect(el.querySelector('video')?.getAttribute('src')).toBe(mp4);
       expect(el.querySelector('video')?.hasAttribute('poster')).toBe(false);
     }
@@ -122,7 +146,13 @@ describe('ApodMedia', () => {
 
   it('links to a video whose kind is missing or unknown', async () => {
     for (const video_kind of [undefined, 'hologram']) {
-      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind, hdurl: undefined });
+      const el = await render({
+        ...image,
+        media_type: 'video',
+        url: mp4,
+        video_kind,
+        hdurl: undefined,
+      });
       expect(el.querySelector('iframe')).toBeNull();
       expect(el.querySelector('video')).toBeNull();
       expect(el.querySelector<HTMLAnchorElement>('.fallback a')?.getAttribute('href')).toBe(mp4);
@@ -130,4 +160,3 @@ describe('ApodMedia', () => {
     }
   });
 });
-

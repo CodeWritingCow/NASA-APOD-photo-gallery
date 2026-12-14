@@ -5,6 +5,7 @@
     class="media video"
     [src]="src"
     [title]="entry().title"
+    [attr.aria-describedby]="descriptionId"
     allow="fullscreen; picture-in-picture"
     allowfullscreen
   ></iframe>
@@ -17,6 +18,7 @@
     [src]="file.src"
     [attr.poster]="file.poster"
     [attr.aria-label]="entry().title"
+    [attr.aria-describedby]="descriptionId"
   ></video>
 } @else if (entry().url) {
   <p class="fallback">
@@ -32,6 +34,10 @@
   </p>
 }
 
+@if (embedUrl() || videoFile()) {
+  <!-- Hidden, so it is not read twice: it only supplies the player's description. -->
+  <p hidden [id]="descriptionId">{{ entry().explanation }}</p>
+}
 <div class="actions">
   @if (isImage() && entry().url) {
     <a
