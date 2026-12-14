@@ -38,7 +38,7 @@
 ## 6. Integration
 
 - [x] 6.1 Run `npm test` (all three suites) and verify that it passes.
-- [ ] 6.2 Run `npm run build && npm start` and check the app in Chrome with Lighthouse or axe at 375, 960 and 1440 px. Fix any contrast or other failures, and re-run until there are zero violations.
+- [x] 6.2 Run `npm run build && npm start` and check the app in Chrome with Lighthouse or axe at 375, 960 and 1440 px. Fix any contrast or other failures, and re-run until there are zero violations.
 - [ ] 6.3 Do a keyboard-only pass (header, date field, calendar, return-to-latest, downloads) and verify that focus is always visible and never lost.
 
 ## Workflow follow-up
