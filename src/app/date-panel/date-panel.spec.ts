@@ -159,4 +159,20 @@ describe('DatePanel', () => {
       expect(store.selectedDate(), text).toBeNull();
     }
   });
+
+  it('moves focus into the calendar after return-to-latest', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const cal = await calendar();
+    await manualChangeDetection(() => cal.selectCell({ text: '3' }));
+    await flushAll();
+
+    const button = host.querySelector<HTMLButtonElement>('button.return')!;
+    button.focus();
+    button.click();
+    await flushAll();
+
+    const calendarEl = host.querySelector('mat-calendar')!;
+    expect(calendarEl.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
 });

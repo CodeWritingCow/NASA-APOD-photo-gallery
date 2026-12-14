@@ -35,7 +35,7 @@
     (selectedChange)="pick($event)"
   />
   @if (!store.isLatest()) {
-    <button matButton="filled" class="return" (click)="store.showLatest()">
+    <button matButton="filled" class="return" (click)="showLatest()">
       <mat-icon>today</mat-icon> Return to latest photo
     </button>
   }
