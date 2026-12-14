@@ -24,7 +24,7 @@
 
 ## 4. Date panel
 
-- [ ] 4.1 Bind the date field to a `FormControl` that is kept in sync with `store.displayedDate()`. Add a `<mat-hint>` with the format and range, and a `<mat-error>` for the parse, min and max errors. Verify with `date-panel.spec.ts`:
+- [x] 4.1 Bind the date field to a `FormControl` that is kept in sync with `store.displayedDate()`. Add a `<mat-hint>` with the format and range, and a `<mat-error>` for the parse, min and max errors. Verify with `date-panel.spec.ts`:
   - Typing invalid, too-early or too-future text shows the matching error.
   - The store's selection does not change.
 - [ ] 4.2 After return-to-latest, focus the calendar's period button, falling back to the calendar itself. Verify with `date-panel.spec.ts` that `document.activeElement` is inside the calendar after the button is clicked.

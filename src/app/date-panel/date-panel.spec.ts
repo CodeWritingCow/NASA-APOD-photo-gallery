@@ -9,6 +9,7 @@ import {
   MatCalendarHarness,
   MatDatepickerInputHarness,
 } from '@angular/material/datepicker/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { startOfLocalDay, toApodDate } from '../apod-date';
 import { ApodStore } from '../apod-store';
 import { DatePanel } from './date-panel';
@@ -131,5 +132,31 @@ describe('DatePanel', () => {
     expect(store.selectedDate()).toBeNull();
     expect(host.querySelector('button.return')).toBeNull();
     expect(await (await input()).getValue()).toBe('12/11/2026');
+  });
+
+  it('hints at the format and range, and explains invalid typed dates', async () => {
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await formField.getTextHints()).toEqual(['MM/DD/YYYY, from 6/16/1995 to today']);
+
+    const today = startOfLocalDay();
+    const future = new Date(today.getFullYear() + 1, 0, 1);
+    const cases: [string, RegExp][] = [
+      ['not a date', /valid date/i],
+      ['1/1/1990', /earliest date is June 16, 1995/i],
+      [`1/1/${future.getFullYear()}`, /can't be in the future/i],
+    ];
+    for (const [text, message] of cases) {
+      const field = await input();
+      await manualChangeDetection(async () => {
+        await field.setValue(text);
+        await field.blur();
+      });
+      await flushAll();
+      expect(await formField.getTextErrors(), text).toEqual([expect.stringMatching(message)]);
+      // The error is tied to the input, and the displayed entry did not change.
+      const el = await (await field.host()).getAttribute('aria-describedby');
+      expect(el, text).toMatch(/mat-mdc-error/);
+      expect(store.selectedDate(), text).toBeNull();
+    }
   });
 });

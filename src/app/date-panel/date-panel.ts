@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, viewChild } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCalendar, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +23,7 @@ import { ApodStore } from '../apod-store';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    ReactiveFormsModule,
   ],
   templateUrl: './date-panel.html',
   styleUrl: './date-panel.scss',
@@ -36,12 +38,20 @@ export class DatePanel {
 
   private readonly calendar = viewChild<MatCalendar<Date>>(MatCalendar);
 
+  /** The date field's value; its validators report unparseable and out-of-range text. */
+  protected readonly dateControl = new FormControl<Date | null>(null);
+
   constructor() {
     // Keep the calendar's visible month on the displayed date when it changes elsewhere.
     effect(() => {
       const date = this.store.displayedDate();
       const calendar = this.calendar();
       if (date && calendar) calendar.activeDate = date;
+    });
+    // Show the displayed date in the field whenever it changes.
+    effect(() => {
+      const date = this.store.displayedDate();
+      this.dateControl.setValue(date, { emitEvent: false });
     });
   }
 
