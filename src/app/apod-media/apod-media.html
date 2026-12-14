@@ -24,12 +24,14 @@
   <p class="fallback">
     <a [href]="entry().url" target="_blank" rel="noopener">
       {{ isVideo() ? 'Watch this video' : "Open this entry's media" }}
+      <span class="visually-hidden">(opens in new tab)</span>
     </a>
   </p>
 } @else if (entry().permalink) {
   <p class="fallback">
     <a class="permalink" [href]="entry().permalink" target="_blank" rel="noopener">
       View this entry on NASA's website
+      <span class="visually-hidden">(opens in new tab)</span>
     </a>
   </p>
 }
@@ -47,7 +49,7 @@
       download
       target="_blank"
       rel="noopener"
-      aria-label="Download image"
+      aria-label="Download image (opens in new tab)"
     >
       <mat-icon>file_download</mat-icon><span class="label">Download</span>
     </a>
@@ -59,7 +61,7 @@
         download
         target="_blank"
         rel="noopener"
-        aria-label="Download HD version"
+        aria-label="Download HD version (opens in new tab)"
       >
         <mat-icon>high_quality</mat-icon><span class="label">HD version</span>
       </a>

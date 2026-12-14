@@ -32,7 +32,7 @@
 ## 5. Media
 
 - [x] 5.1 Add a `hidden` description element holding the explanation, and `aria-describedby` on the iframe and video. Verify with `apod-media.spec.ts` for the embed and file kinds.
-- [ ] 5.2 Add "(opens in new tab)" to the accessible names of every `target="_blank"` link, keeping the visible label inside the name. Update the `apod-media.spec.ts` label assertions.
+- [x] 5.2 Add "(opens in new tab)" to the accessible names of every `target="_blank"` link, keeping the visible label inside the name. Update the `apod-media.spec.ts` label assertions.
 - [ ] 5.3 Run `expectNoA11yViolations` in `apod-media.spec.ts` for image, embed, file and link fallback, and in `app.spec.ts` for the loaded, loading and error states. Verify that `npm run test:client` passes.
 
 ## 6. Integration

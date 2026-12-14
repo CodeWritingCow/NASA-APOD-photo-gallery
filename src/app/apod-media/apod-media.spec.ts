@@ -36,9 +36,10 @@ describe('ApodMedia', () => {
     const hd = el.querySelector<HTMLAnchorElement>('a.hd')!;
     expect(download.getAttribute('href')).toBe(image.url);
     expect(hd.getAttribute('href')).toBe(image.hdurl);
-    // Same targets at every width; icon-only buttons on phones keep a label.
-    expect(download.getAttribute('aria-label')).toBe('Download image');
-    expect(hd.getAttribute('aria-label')).toBe('Download HD version');
+    // Same targets at every width; icon-only buttons on phones keep a label
+    // that contains the visible text and says a new tab opens.
+    expect(download.getAttribute('aria-label')).toBe('Download image (opens in new tab)');
+    expect(hd.getAttribute('aria-label')).toBe('Download HD version (opens in new tab)');
     expect(el.querySelector('iframe')).toBeNull();
   });
 
@@ -60,7 +61,9 @@ describe('ApodMedia', () => {
     });
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
-    expect(el.querySelector<HTMLAnchorElement>('a.permalink')?.getAttribute('href')).toBe(permalink);
+    const link = el.querySelector<HTMLAnchorElement>('a.permalink');
+    expect(link?.getAttribute('href')).toBe(permalink);
+    expect(link?.textContent).toContain('(opens in new tab)');
     expect(el.querySelector('a.download')).toBeNull();
   });
 
