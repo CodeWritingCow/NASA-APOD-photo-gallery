@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatCalendarHarness } from '@angular/material/datepicker/testing';
+import { Title } from '@angular/platform-browser';
 import { App } from './app';
 
 const entry = (date: string) => ({
@@ -90,6 +91,13 @@ describe('App', () => {
     }
   });
 
+  it('names the displayed entry in the document title', async () => {
+    const title = TestBed.inject(Title);
+    (await pending()).flush(entry('2026-12-11'));
+    await render();
+    expect(title.getTitle()).toBe('Entry 2026-12-11 – NASA Space Photos');
+  });
+
   it('shows a loading indicator until the entry arrives', async () => {
     const req = await pending();
     fixture.detectChanges();
@@ -111,6 +119,8 @@ describe('App', () => {
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent).toMatch(/too many requests/i);
     expect(alert?.textContent).toMatch(/try again later/i);
+    // No entry is named in the title.
+    expect(TestBed.inject(Title).getTitle()).toBe('NASA Space Photos');
   });
 
   it('shows a general error and keeps the date controls usable', async () => {

@@ -13,7 +13,7 @@
   - Change the date card heading in `date-panel.html` from `h3` to `h2`.
 
   Verify with `app.spec.ts` assertions for the banner/main/contentinfo landmarks and for the heading levels (h1, then only h2).
-- [ ] 2.2 Set the document title from the displayed entry with `Title`: "{title} – NASA Space Photos", or "NASA Space Photos" when no entry is shown. Verify with `app.spec.ts` for both the loaded and the error state.
+- [x] 2.2 Set the document title from the displayed entry with `Title`: "{title} – NASA Space Photos", or "NASA Space Photos" when no entry is shown. Verify with `app.spec.ts` for both the loaded and the error state.
 
 ## 3. Status announcements
 
