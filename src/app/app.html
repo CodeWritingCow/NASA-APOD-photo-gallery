@@ -1,14 +1,17 @@
-<mat-toolbar class="toolbar">
-  <h1 class="site-name">NASA Space Photos</h1>
-  <span class="spacer"></span>
-  <nav class="links">
-    <a matButton href="https://github.com/CodeWritingCow/NASA-APOD-photo-gallery">GitHub</a>
-    <a matButton href="http://www.codewritingcow.com/projects/">Portfolio</a>
-  </nav>
-</mat-toolbar>
+<header>
+  <mat-toolbar class="toolbar">
+    <h1 class="site-name">NASA Space Photos</h1>
+    <span class="spacer"></span>
+    <nav class="links">
+      <a matButton href="https://github.com/CodeWritingCow/NASA-APOD-photo-gallery">GitHub</a>
+      <a matButton href="http://www.codewritingcow.com/projects/">Portfolio</a>
+    </nav>
+  </mat-toolbar>
+</header>
 
 <main class="grid">
   <mat-card class="card media-card" appearance="outlined">
+    <h2 class="visually-hidden">Picture</h2>
     @if (store.isLoading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading picture" />
       <p class="status" role="status">Loading…</p>

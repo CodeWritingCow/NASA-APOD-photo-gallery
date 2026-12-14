@@ -67,6 +67,29 @@ describe('App', () => {
     expect(el.querySelector('main.grid .date-card app-date-panel')).not.toBeNull();
   });
 
+  it('exposes banner, navigation, main and contentinfo landmarks', async () => {
+    (await pending()).flush(entry('2026-12-11'));
+    await render();
+    // Top-level <header> and <footer> map to banner and contentinfo.
+    expect(el.querySelector(':scope > header mat-toolbar h1')).not.toBeNull();
+    expect(el.querySelector(':scope > header nav')).not.toBeNull();
+    expect(el.querySelectorAll(':scope > main').length).toBe(1);
+    expect(el.querySelector(':scope > footer')).not.toBeNull();
+  });
+
+  it('has one h1 followed only by h2 headings', async () => {
+    (await pending()).flush(entry('2026-12-11'));
+    await render();
+    const levels = Array.from(el.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((h) => h.tagName);
+    expect(levels[0]).toBe('H1');
+    expect(levels.filter((l) => l === 'H1').length).toBe(1);
+    expect(levels.slice(1).every((l) => l === 'H2')).toBe(true);
+    // Media, details and date cards each start with an h2.
+    for (const card of ['.media-card', '.details-card', '.date-card']) {
+      expect(el.querySelector(`${card} h2`), card).not.toBeNull();
+    }
+  });
+
   it('shows a loading indicator until the entry arrives', async () => {
     const req = await pending();
     fixture.detectChanges();
@@ -80,7 +103,10 @@ describe('App', () => {
   });
 
   it('explains a rate limit', async () => {
-    (await pending()).flush({ error: { code: 'rate_limited' } }, { status: 429, statusText: 'Too Many' });
+    (await pending()).flush(
+      { error: { code: 'rate_limited' } },
+      { status: 429, statusText: 'Too Many' },
+    );
     await render();
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent).toMatch(/too many requests/i);
@@ -88,7 +114,10 @@ describe('App', () => {
   });
 
   it('shows a general error and keeps the date controls usable', async () => {
-    (await pending()).flush({ error: { code: 'upstream_error' } }, { status: 502, statusText: 'Bad Gateway' });
+    (await pending()).flush(
+      { error: { code: 'upstream_error' } },
+      { status: 502, statusText: 'Bad Gateway' },
+    );
     await render();
     expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/could not be reached/i);
     expect(el.querySelector('.media-card app-date-panel input')).not.toBeNull();

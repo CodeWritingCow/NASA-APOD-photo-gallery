@@ -13,7 +13,7 @@
     <mat-datepicker #picker />
   </mat-form-field>
 } @else {
-  <h3 class="heading">NASA Astronomy Picture of the Day</h3>
+  <h2 class="heading">NASA Astronomy Picture of the Day</h2>
   @if (store.displayedDate(); as d) {
     <p class="current">
       <strong>{{ d | date: 'EEE MMM d y' }}</strong>

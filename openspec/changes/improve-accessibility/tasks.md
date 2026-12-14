@@ -7,7 +7,7 @@
 
 ## 2. Page structure and title
 
-- [ ] 2.1 In `app.html`:
+- [x] 2.1 In `app.html`:
   - Wrap the toolbar in `<header>`.
   - Add a visually hidden `h2` ("Picture") to the media card.
   - Change the date card heading in `date-panel.html` from `h3` to `h2`.
