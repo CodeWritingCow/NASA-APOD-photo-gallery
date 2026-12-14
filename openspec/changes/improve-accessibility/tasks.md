@@ -17,7 +17,7 @@
 
 ## 3. Status announcements
 
-- [ ] 3.1 Add an always-rendered polite live region to `App`, with its text computed from the store (loading for a date, or the latest picture; "Showing {title}, {date}."; empty on error). Remove `role="status"` from the visible "Loading…" text. Verify with `app.spec.ts`:
+- [x] 3.1 Add an always-rendered polite live region to `App`, with its text computed from the store (loading for a date, or the latest picture; "Showing {title}, {date}."; empty on error). Remove `role="status"` from the visible "Loading…" text. Verify with `app.spec.ts`:
   - The same region element persists across states.
   - Its text is correct for each state.
   - Errors still use `role="alert"`.

@@ -1,4 +1,5 @@
-import { Component, effect, inject } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { Component, LOCALE_ID, computed, effect, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,7 +30,22 @@ const SITE_NAME = 'NASA Space Photos';
 })
 export class App {
   protected readonly store = inject(ApodStore);
+  private readonly locale = inject(LOCALE_ID);
   private readonly title = inject(Title);
+
+  /** Text for the polite live region. Errors are announced by their own alert instead. */
+  protected readonly announcement = computed(() => {
+    const date = this.store.displayedDate();
+    const day = date ? formatDate(date, 'fullDate', this.locale) : null;
+    if (this.store.isLoading()) {
+      return day && this.store.selectedDate()
+        ? `Loading the picture for ${day}…`
+        : 'Loading the latest picture…';
+    }
+    const entry = this.store.value();
+    if (this.store.error() || !entry) return '';
+    return day ? `Showing ${entry.title}, ${day}.` : `Showing ${entry.title}.`;
+  });
 
   constructor() {
     // Name the displayed entry in the browser tab.

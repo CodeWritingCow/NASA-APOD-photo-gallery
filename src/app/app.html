@@ -14,7 +14,7 @@
     <h2 class="visually-hidden">Picture</h2>
     @if (store.isLoading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading picture" />
-      <p class="status" role="status">Loading…</p>
+      <p class="status" aria-hidden="true">Loading…</p>
     } @else if (store.error(); as err) {
       <div class="status error" role="alert">
         <mat-icon>error_outline</mat-icon>
@@ -42,6 +42,8 @@
   <mat-card class="card date-card" appearance="outlined">
     <app-date-panel mode="calendar" />
   </mat-card>
+  <!-- Always present, so screen readers announce changes to its text. -->
+  <p class="visually-hidden announcer" role="status" aria-live="polite">{{ announcement() }}</p>
 </main>
 
 <footer class="footer">

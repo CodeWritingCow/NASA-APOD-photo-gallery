@@ -98,11 +98,39 @@ describe('App', () => {
     expect(title.getTitle()).toBe('Entry 2026-12-11 – NASA Space Photos');
   });
 
+  it('announces loading and the loaded entry in one persistent live region', async () => {
+    const req = await pending();
+    fixture.detectChanges();
+    const region = el.querySelector('.announcer');
+    expect(region?.getAttribute('role')).toBe('status');
+    expect(region?.getAttribute('aria-live')).toBe('polite');
+    expect(region?.textContent?.trim()).toBe('Loading the latest picture…');
+
+    req.flush(entry('2026-12-11'));
+    await render();
+    expect(el.querySelector('.announcer')).toBe(region);
+    expect(region?.textContent?.trim()).toBe(
+      'Showing Entry 2026-12-11, Friday, December 11, 2026.',
+    );
+
+    const calendar = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatCalendarHarness);
+    await manualChangeDetection(() => calendar.selectCell({ text: '5' }));
+    const next = await pending();
+    fixture.detectChanges();
+    expect(region?.textContent?.trim()).toBe('Loading the picture for Saturday, December 5, 2026…');
+    next.flush(entry('2026-12-05'));
+    await render();
+    expect(el.querySelector('.announcer')).toBe(region);
+    expect(region?.textContent?.trim()).toBe(
+      'Showing Entry 2026-12-05, Saturday, December 5, 2026.',
+    );
+  });
+
   it('shows a loading indicator until the entry arrives', async () => {
     const req = await pending();
     fixture.detectChanges();
     expect(el.querySelector('mat-progress-bar')).not.toBeNull();
-    expect(el.querySelector('[role="status"]')?.textContent).toContain('Loading');
+    expect(el.querySelector('.status')?.textContent).toContain('Loading');
 
     req.flush(entry('2026-12-11'));
     await render();
@@ -119,7 +147,8 @@ describe('App', () => {
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent).toMatch(/too many requests/i);
     expect(alert?.textContent).toMatch(/try again later/i);
-    // No entry is named in the title.
+    // The alert announces the error; the polite region stays quiet, and no entry is named.
+    expect(el.querySelector('.announcer')?.textContent?.trim()).toBe('');
     expect(TestBed.inject(Title).getTitle()).toBe('NASA Space Photos');
   });
 
