@@ -9,6 +9,7 @@ import {
   MatCalendarHarness,
   MatDatepickerInputHarness,
 } from '@angular/material/datepicker/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { startOfLocalDay, toApodDate } from '../apod-date';
 import { ApodStore } from '../apod-store';
 import { DatePanel } from './date-panel';
@@ -47,7 +48,7 @@ describe('DatePanel', () => {
     await fixture.whenStable();
   }
 
-  beforeEach(async () => {
+  async function setup() {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter()],
     });
@@ -56,9 +57,14 @@ describe('DatePanel', () => {
     fixture = TestBed.createComponent(Host);
     loader = TestbedHarnessEnvironment.loader(fixture);
     await flushAll();
-  });
+  }
 
-  afterEach(() => http.verify());
+  beforeEach(setup);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
 
   const calendar = () => loader.getHarness(MatCalendarHarness);
   const input = () => loader.getHarness(MatDatepickerInputHarness);
@@ -131,5 +137,79 @@ describe('DatePanel', () => {
     expect(store.selectedDate()).toBeNull();
     expect(host.querySelector('button.return')).toBeNull();
     expect(await (await input()).getValue()).toBe('12/11/2026');
+  });
+
+  it('hints at the format and range, and explains invalid typed dates', async () => {
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await formField.getTextHints()).toEqual(['MM/DD/YYYY, from 6/16/1995 to today']);
+
+    const today = startOfLocalDay();
+    const future = new Date(today.getFullYear() + 1, 0, 1);
+    const cases: [string, RegExp][] = [
+      ['not a date', /valid date/i],
+      ['1/1/1990', /earliest date is June 16, 1995/i],
+      [`1/1/${future.getFullYear()}`, /can't be in the future/i],
+    ];
+    for (const [text, message] of cases) {
+      const field = await input();
+      await manualChangeDetection(async () => {
+        await field.setValue(text);
+        await field.blur();
+      });
+      await flushAll();
+      expect(await formField.getTextErrors(), text).toEqual([expect.stringMatching(message)]);
+      // The error is tied to the input, and the displayed entry did not change.
+      const el = await (await field.host()).getAttribute('aria-describedby');
+      expect(el, text).toMatch(/mat-mdc-error/);
+      expect(store.selectedDate(), text).toBeNull();
+    }
+  });
+
+  it("accepts the latest entry's date when it is ahead of the visitor's today", async () => {
+    // 10 pm Pacific on Dec 10 is already Dec 11 in US Eastern time, where NASA publishes.
+    TestBed.resetTestingModule();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 22) });
+    await setup();
+
+    const field = await input();
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await field.getValue()).toBe('12/11/2026');
+    expect(await field.getMax()).toBe(LATEST);
+    await manualChangeDetection(() => field.blur());
+    await flushAll();
+    expect(await formField.getTextErrors()).toEqual([]);
+    expect(await formField.isControlValid()).toBe(true);
+
+    // It can be picked again after moving away, but the day after it cannot.
+    store.select(new Date(2026, 11, 5));
+    await flushAll();
+    const [next] = await (await calendar()).getCells({ text: '12' });
+    expect(await next.isDisabled()).toBe(true);
+    await manualChangeDetection(() => field.setValue('12/11/2026'));
+    await flushAll();
+    expect(toApodDate(store.selectedDate()!)).toBe(LATEST);
+    await manualChangeDetection(async () => {
+      await field.setValue('12/12/2026');
+      await field.blur();
+    });
+    await flushAll();
+    expect(await formField.getTextErrors()).toEqual([expect.stringMatching(/in the future/i)]);
+    expect(toApodDate(store.selectedDate()!)).toBe(LATEST);
+  });
+
+  it('moves focus into the calendar after return-to-latest', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const cal = await calendar();
+    await manualChangeDetection(() => cal.selectCell({ text: '3' }));
+    await flushAll();
+
+    const button = host.querySelector<HTMLButtonElement>('button.return')!;
+    button.focus();
+    button.click();
+    await flushAll();
+
+    const calendarEl = host.querySelector('mat-calendar')!;
+    expect(calendarEl.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

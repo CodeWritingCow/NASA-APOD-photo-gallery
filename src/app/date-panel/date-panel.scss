@@ -21,5 +21,7 @@
 }
 
 .field {
-  width: 13rem;
+  // Wide enough for the hint and error messages, but never wider than the card.
+  width: 17rem;
+  max-width: 100%;
 }

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApodEntry } from '../apod-store';
+import { expectNoA11yViolations } from '../testing/axe';
 import { ApodMedia } from './apod-media';
 
 const image: ApodEntry = {
@@ -18,6 +19,14 @@ async function render(entry: ApodEntry) {
   return fixture.nativeElement as HTMLElement;
 }
 
+/** The text of the element that describes `target`, which must stay hidden. */
+function description(el: HTMLElement, target: Element): string | undefined {
+  const id = target.getAttribute('aria-describedby');
+  const node = id ? el.querySelector<HTMLElement>(`[id="${id}"]`) : null;
+  expect(node?.hidden).toBe(true);
+  return node?.textContent ?? undefined;
+}
+
 describe('ApodMedia', () => {
   it('shows an image with download and HD links', async () => {
     const el = await render(image);
@@ -28,9 +37,10 @@ describe('ApodMedia', () => {
     const hd = el.querySelector<HTMLAnchorElement>('a.hd')!;
     expect(download.getAttribute('href')).toBe(image.url);
     expect(hd.getAttribute('href')).toBe(image.hdurl);
-    // Same targets at every width; icon-only buttons on phones keep a label.
-    expect(download.getAttribute('aria-label')).toBe('Download image');
-    expect(hd.getAttribute('aria-label')).toBe('Download HD version');
+    // Same targets at every width; icon-only buttons on phones keep a label
+    // that contains the visible text and says a new tab opens.
+    expect(download.getAttribute('aria-label')).toBe('Download image (opens in new tab)');
+    expect(hd.getAttribute('aria-label')).toBe('Download HD version (opens in new tab)');
     expect(el.querySelector('iframe')).toBeNull();
   });
 
@@ -43,10 +53,18 @@ describe('ApodMedia', () => {
 
   it("links to NASA's article page when there is no media URL", async () => {
     const permalink = 'https://science.nasa.gov/image-article/apod-2017-february-1-x/';
-    const el = await render({ ...image, media_type: 'video', url: undefined, hdurl: undefined, permalink });
+    const el = await render({
+      ...image,
+      media_type: 'video',
+      url: undefined,
+      hdurl: undefined,
+      permalink,
+    });
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
-    expect(el.querySelector<HTMLAnchorElement>('a.permalink')?.getAttribute('href')).toBe(permalink);
+    const link = el.querySelector<HTMLAnchorElement>('a.permalink');
+    expect(link?.getAttribute('href')).toBe(permalink);
+    expect(link?.textContent).toContain('(opens in new tab)');
     expect(el.querySelector('a.download')).toBeNull();
   });
 
@@ -66,6 +84,8 @@ describe('ApodMedia', () => {
     });
     const frame = el.querySelector('iframe');
     expect(frame?.getAttribute('src')).toBe('https://www.youtube.com/embed/abc123?rel=0');
+    expect(frame?.getAttribute('title')).toBe('Galaxy');
+    expect(description(el, frame!)).toBe('Text');
     expect(el.querySelector('video')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('a.download')).toBeNull();
@@ -106,6 +126,7 @@ describe('ApodMedia', () => {
     expect(video!.getAttribute('src')).toBe(mp4);
     expect(video!.getAttribute('poster')).toBe(still);
     expect(video!.getAttribute('aria-label')).toBe('Galaxy');
+    expect(description(el, video!)).toBe('Text');
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('a.download')).toBeNull();
@@ -114,7 +135,14 @@ describe('ApodMedia', () => {
 
   it('omits a missing or non-https poster', async () => {
     for (const poster of [undefined, 'http://example.com/still.jpg']) {
-      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind: 'file', poster, hdurl: undefined });
+      const el = await render({
+        ...image,
+        media_type: 'video',
+        url: mp4,
+        video_kind: 'file',
+        poster,
+        hdurl: undefined,
+      });
       expect(el.querySelector('video')?.getAttribute('src')).toBe(mp4);
       expect(el.querySelector('video')?.hasAttribute('poster')).toBe(false);
     }
@@ -122,12 +150,31 @@ describe('ApodMedia', () => {
 
   it('links to a video whose kind is missing or unknown', async () => {
     for (const video_kind of [undefined, 'hologram']) {
-      const el = await render({ ...image, media_type: 'video', url: mp4, video_kind, hdurl: undefined });
+      const el = await render({
+        ...image,
+        media_type: 'video',
+        url: mp4,
+        video_kind,
+        hdurl: undefined,
+      });
       expect(el.querySelector('iframe')).toBeNull();
       expect(el.querySelector('video')).toBeNull();
       expect(el.querySelector<HTMLAnchorElement>('.fallback a')?.getAttribute('href')).toBe(mp4);
       expect(el.querySelector('a.download')).toBeNull();
     }
   });
-});
 
+  it('has no WCAG A/AA violations for any media kind', async () => {
+    const video = { ...image, media_type: 'video', hdurl: undefined };
+    const entries: ApodEntry[] = [
+      image,
+      { ...video, url: 'https://www.youtube.com/embed/abc123', video_kind: 'embed' },
+      { ...video, url: mp4, video_kind: 'file', poster: still },
+      { ...video, url: 'http://example.com/video', video_kind: 'embed' },
+      { ...video, url: undefined, permalink: 'https://science.nasa.gov/x/' },
+    ];
+    for (const entry of entries) {
+      await expectNoA11yViolations(await render(entry));
+    }
+  });
+});

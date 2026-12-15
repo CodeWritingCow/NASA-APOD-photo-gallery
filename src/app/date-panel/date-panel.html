@@ -4,16 +4,24 @@
     <input
       matInput
       [matDatepicker]="picker"
-      [value]="store.displayedDate()"
+      [formControl]="dateControl"
       [min]="minDate"
-      [max]="maxDate"
+      [max]="maxDate()"
       (dateChange)="pick($event.value)"
     />
     <mat-datepicker-toggle matIconSuffix [for]="picker" />
     <mat-datepicker #picker />
+    <mat-hint>MM/DD/YYYY, from 6/16/1995 to today</mat-hint>
+    @if (dateControl.hasError('matDatepickerParse')) {
+      <mat-error>Enter a valid date as MM/DD/YYYY.</mat-error>
+    } @else if (dateControl.hasError('matDatepickerMin')) {
+      <mat-error>The earliest date is June 16, 1995.</mat-error>
+    } @else if (dateControl.hasError('matDatepickerMax')) {
+      <mat-error>The date can't be in the future.</mat-error>
+    }
   </mat-form-field>
 } @else {
-  <h3 class="heading">NASA Astronomy Picture of the Day</h3>
+  <h2 class="heading">NASA Astronomy Picture of the Day</h2>
   @if (store.displayedDate(); as d) {
     <p class="current">
       <strong>{{ d | date: 'EEE MMM d y' }}</strong>
@@ -23,11 +31,11 @@
     [selected]="store.displayedDate()"
     [startAt]="store.displayedDate()"
     [minDate]="minDate"
-    [maxDate]="maxDate"
+    [maxDate]="maxDate()"
     (selectedChange)="pick($event)"
   />
   @if (!store.isLatest()) {
-    <button matButton="filled" class="return" (click)="store.showLatest()">
+    <button matButton="filled" class="return" (click)="showLatest()">
       <mat-icon>today</mat-icon> Return to latest photo
     </button>
   }

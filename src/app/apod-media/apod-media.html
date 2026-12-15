@@ -5,6 +5,7 @@
     class="media video"
     [src]="src"
     [title]="entry().title"
+    [attr.aria-describedby]="descriptionId"
     allow="fullscreen; picture-in-picture"
     allowfullscreen
   ></iframe>
@@ -17,21 +18,28 @@
     [src]="file.src"
     [attr.poster]="file.poster"
     [attr.aria-label]="entry().title"
+    [attr.aria-describedby]="descriptionId"
   ></video>
 } @else if (entry().url) {
   <p class="fallback">
     <a [href]="entry().url" target="_blank" rel="noopener">
       {{ isVideo() ? 'Watch this video' : "Open this entry's media" }}
+      <span class="visually-hidden">(opens in new tab)</span>
     </a>
   </p>
 } @else if (entry().permalink) {
   <p class="fallback">
     <a class="permalink" [href]="entry().permalink" target="_blank" rel="noopener">
       View this entry on NASA's website
+      <span class="visually-hidden">(opens in new tab)</span>
     </a>
   </p>
 }
 
+@if (embedUrl() || videoFile()) {
+  <!-- Hidden, so it is not read twice: it only supplies the player's description. -->
+  <p hidden [id]="descriptionId">{{ entry().explanation }}</p>
+}
 <div class="actions">
   @if (isImage() && entry().url) {
     <a
@@ -41,7 +49,7 @@
       download
       target="_blank"
       rel="noopener"
-      aria-label="Download image"
+      aria-label="Download image (opens in new tab)"
     >
       <mat-icon>file_download</mat-icon><span class="label">Download</span>
     </a>
@@ -53,7 +61,7 @@
         download
         target="_blank"
         rel="noopener"
-        aria-label="Download HD version"
+        aria-label="Download HD version (opens in new tab)"
       >
         <mat-icon>high_quality</mat-icon><span class="label">HD version</span>
       </a>
