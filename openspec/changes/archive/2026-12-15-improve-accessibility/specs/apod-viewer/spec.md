@@ -27,7 +27,7 @@ When the visitor activates the return-to-latest control, the control disappears.
 - **THEN** focus moves to an element inside the date calendar, not the page body
 
 ### Requirement: Explain invalid typed dates
-The date field SHALL show the expected format and the allowed date range as a hint. When the typed text is not a valid date, or the date is before 1995-06-16 or after today, the field SHALL show an error message saying which problem it is. The error SHALL be associated with the field, and the displayed entry SHALL stay unchanged.
+The date field SHALL show the expected format and the allowed date range as a hint. When the typed text is not a valid date, or the date is before 1995-06-16 or after the latest selectable date (the later of the visitor's today and the latest entry's date), the field SHALL show an error message saying which problem it is. The error SHALL be associated with the field, and the displayed entry SHALL stay unchanged.
 
 #### Scenario: Unparseable text
 - **WHEN** the visitor types text that is not a date into the date field
@@ -38,8 +38,13 @@ The date field SHALL show the expected format and the allowed date range as a hi
 - **THEN** an error message says the earliest date is June 16, 1995
 
 #### Scenario: Future date
-- **WHEN** the visitor types a date after today
+- **WHEN** the visitor types a date after the latest selectable date
 - **THEN** an error message says the date cannot be in the future
+
+#### Scenario: Latest entry dated after the visitor's today
+- **GIVEN** the latest entry is dated one day after the visitor's local date
+- **WHEN** the visitor leaves the date field showing that date
+- **THEN** no error message is shown
 
 ### Requirement: Page landmarks and heading outline
 The page SHALL expose:
@@ -88,3 +93,25 @@ In the loaded, loading and error states, and for image, embedded-video, video-fi
 #### Scenario: Automated scan
 - **WHEN** the automated scan runs against each of these states and media kinds
 - **THEN** it reports zero violations
+
+## MODIFIED Requirements
+
+### Requirement: Select a date within the valid range
+The viewer SHALL let the visitor choose a date with a date picker and with an inline calendar. Selectable dates SHALL be limited to 1995-06-16 through the later of the visitor's local date of today and the date of NASA's latest entry, once it is known.
+
+#### Scenario: Pick a past date
+- **WHEN** the visitor selects 2017-02-01 in the date picker or calendar
+- **THEN** the viewer requests and displays the entry for 2017-02-01
+
+#### Scenario: Dates outside the range are not selectable
+- **WHEN** the visitor opens the date picker or calendar
+- **THEN** dates before 1995-06-16 and after the latest selectable date are disabled
+
+#### Scenario: Latest entry dated after the visitor's today
+- **GIVEN** NASA's latest entry is dated one day after the visitor's local date
+- **WHEN** the visitor opens the date picker or calendar
+- **THEN** the latest entry's date is selectable and later dates are disabled
+
+#### Scenario: Picker and calendar stay in sync
+- **WHEN** the visitor changes the date with one control
+- **THEN** the other control shows the same date
