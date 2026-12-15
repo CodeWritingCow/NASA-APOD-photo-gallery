@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   afterNextRender,
+  computed,
   effect,
   inject,
   Injector,
@@ -43,7 +44,15 @@ export class DatePanel {
   readonly mode = input<'field' | 'calendar'>('calendar');
 
   protected readonly minDate = FIRST_APOD_DATE;
-  protected readonly maxDate = startOfLocalDay();
+  /**
+   * The later of the visitor's today and NASA's latest entry, which is dated in
+   * US Eastern time and so can be a day ahead of the visitor.
+   */
+  protected readonly maxDate = computed(() => {
+    const latest = this.store.latestDate();
+    const today = startOfLocalDay();
+    return latest && latest > today ? latest : today;
+  });
 
   private readonly calendar = viewChild<MatCalendar<Date>>(MatCalendar);
   private readonly calendarEl = viewChild<unknown, ElementRef<HTMLElement>>(MatCalendar, {
@@ -87,6 +96,6 @@ export class DatePanel {
   }
 
   protected pick(date: Date | null): void {
-    if (date && date >= this.minDate && date <= this.maxDate) this.store.select(date);
+    if (date && date >= this.minDate && date <= this.maxDate()) this.store.select(date);
   }
 }

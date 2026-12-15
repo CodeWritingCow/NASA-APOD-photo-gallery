@@ -6,7 +6,7 @@
       [matDatepicker]="picker"
       [formControl]="dateControl"
       [min]="minDate"
-      [max]="maxDate"
+      [max]="maxDate()"
       (dateChange)="pick($event.value)"
     />
     <mat-datepicker-toggle matIconSuffix [for]="picker" />
@@ -31,7 +31,7 @@
     [selected]="store.displayedDate()"
     [startAt]="store.displayedDate()"
     [minDate]="minDate"
-    [maxDate]="maxDate"
+    [maxDate]="maxDate()"
     (selectedChange)="pick($event)"
   />
   @if (!store.isLatest()) {

@@ -48,7 +48,7 @@ describe('DatePanel', () => {
     await fixture.whenStable();
   }
 
-  beforeEach(async () => {
+  async function setup() {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter()],
     });
@@ -57,9 +57,14 @@ describe('DatePanel', () => {
     fixture = TestBed.createComponent(Host);
     loader = TestbedHarnessEnvironment.loader(fixture);
     await flushAll();
-  });
+  }
 
-  afterEach(() => http.verify());
+  beforeEach(setup);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
 
   const calendar = () => loader.getHarness(MatCalendarHarness);
   const input = () => loader.getHarness(MatDatepickerInputHarness);
@@ -158,6 +163,38 @@ describe('DatePanel', () => {
       expect(el, text).toMatch(/mat-mdc-error/);
       expect(store.selectedDate(), text).toBeNull();
     }
+  });
+
+  it("accepts the latest entry's date when it is ahead of the visitor's today", async () => {
+    // 10 pm Pacific on Dec 10 is already Dec 11 in US Eastern time, where NASA publishes.
+    TestBed.resetTestingModule();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 22) });
+    await setup();
+
+    const field = await input();
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await field.getValue()).toBe('12/11/2026');
+    expect(await field.getMax()).toBe(LATEST);
+    await manualChangeDetection(() => field.blur());
+    await flushAll();
+    expect(await formField.getTextErrors()).toEqual([]);
+    expect(await formField.isControlValid()).toBe(true);
+
+    // It can be picked again after moving away, but the day after it cannot.
+    store.select(new Date(2026, 11, 5));
+    await flushAll();
+    const [next] = await (await calendar()).getCells({ text: '12' });
+    expect(await next.isDisabled()).toBe(true);
+    await manualChangeDetection(() => field.setValue('12/11/2026'));
+    await flushAll();
+    expect(toApodDate(store.selectedDate()!)).toBe(LATEST);
+    await manualChangeDetection(async () => {
+      await field.setValue('12/12/2026');
+      await field.blur();
+    });
+    await flushAll();
+    expect(await formField.getTextErrors()).toEqual([expect.stringMatching(/in the future/i)]);
+    expect(toApodDate(store.selectedDate()!)).toBe(LATEST);
   });
 
   it('moves focus into the calendar after return-to-latest', async () => {
